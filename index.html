@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nuestra Biblioteca Compartida</title>
+  <title>PanchyBiblio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%239C5338'/%3E%3Cstop offset='100%25' stop-color='%235D2E1D'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='4' y='4' width='56' height='56' rx='13' fill='none' stroke='%23F3D9B1' stroke-opacity='0.35' stroke-width='1.5'/%3E%3Ctext x='32' y='21' text-anchor='middle' font-family='Georgia,serif' font-size='12' font-weight='bold' fill='%23F3D9B1' letter-spacing='1'%3E19%3C/text%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Georgia,serif' font-size='23' font-weight='bold' fill='%23FAF7F2'%3EP%26amp;D%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -741,16 +742,23 @@
       return html;
     }
 
+    function renderBrandLogo(sizeClass = 'w-11 h-11') {
+      return `
+        <div class="${sizeClass} rounded-2xl bg-gradient-to-br from-[#9C5338] to-[#5D2E1D] text-[#FAF7F2] flex flex-col items-center justify-center shadow-md border border-[#F3D9B1]/30 relative shrink-0 select-none">
+          <span class="text-[9px] font-bold tracking-widest text-[#F3D9B1] leading-none mb-0.5">19</span>
+          <span class="font-serif-title text-sm sm:text-base font-bold leading-none tracking-tight">P<span class="text-[#F3D9B1] text-xs mx-[1px]">&amp;</span>D</span>
+        </div>
+      `;
+    }
+
     function renderAuthScreen() {
       const app = document.getElementById('app');
       app.innerHTML = `
         <div class="min-h-screen flex items-center justify-center p-4">
           <div class="w-full max-w-md bg-white dark:bg-[#221F1C] border border-[#E6DFD3] dark:border-[#36312B] rounded-3xl p-8 shadow-xl">
             <div class="flex flex-col items-center text-center mb-6">
-              <div class="w-14 h-14 rounded-2xl bg-[#8C4A32] text-white flex items-center justify-center shadow-md mb-3">
-                <i data-lucide="book-open" class="w-7 h-7"></i>
-              </div>
-              <h1 class="font-serif-title text-2xl font-bold">Nuestra Biblioteca</h1>
+              ${renderBrandLogo('w-14 h-14 mb-3')}
+              <h1 class="font-serif-title text-2xl font-bold">PanchyBiblio</h1>
               <p class="text-xs text-[#7A7267] dark:text-[#A39B8F] mt-1">
                 ${authMode === 'login' ? 'Inicia sesión para acceder a vuestros libros en la nube.' : 'Crea vuestra cuenta para sincronizar la biblioteca.'}
               </p>
@@ -805,31 +813,56 @@
 
       const totalPrice = pendingBooks.reduce((sum, b) => sum + (Number(b.price) || 0), 0);
       const totalPages = pendingBooks.reduce((sum, b) => sum + (Number(b.pages) || 0), 0);
+      const p1PendingCount = pendingBooks.filter(b => b.addedBy === 'p1').length;
+      const p2PendingCount = pendingBooks.filter(b => b.addedBy === 'p2').length;
       const filtered = getFilteredBooksForTab(state.activeTab);
       const sagas = getAllSagas();
+
+      const navTabs = [
+        { id: 'fichas', label: 'Fichas', count: pendingBooks.length, icon: 'layout-list' },
+        { id: 'prioridad', label: 'Prioridad', count: null, icon: 'arrow-up-down' },
+        { id: 'comprado', label: 'Comprado', count: boughtBooks.length, icon: 'shopping-bag' },
+        { id: 'leidos', label: 'Leídos', count: readBooks.length, icon: 'book-check' },
+        { id: 'estanteria', label: 'Estantería', count: shelfBooks.length, icon: 'library' }
+      ];
 
       const app = document.getElementById('app');
       app.innerHTML = `
         <!-- HEADER -->
         <header class="sticky top-0 z-30 bg-[#FAF7F2]/95 dark:bg-[#171513]/95 backdrop-blur border-b border-[#E6DFD3] dark:border-[#2E2A25]">
-          <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-[#8C4A32] text-white flex items-center justify-center shadow-sm">
-                <i data-lucide="book-open" class="w-5 h-5"></i>
-              </div>
+          <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Marca -->
+            <div class="flex items-center gap-2.5">
+              ${renderBrandLogo('w-10 h-10')}
               <div>
-                <h1 class="font-serif-title text-xl sm:text-2xl font-bold tracking-tight">Nuestra Biblioteca</h1>
-                <p class="text-xs text-[#7A7267] dark:text-[#A39B8F]">
-                  ${pendingBooks.length} por comprar (${totalPrice.toFixed(2)} € · ${totalPages.toLocaleString('es-ES')} págs.) · ${shelfBooks.length} en casa
+                <h1 class="font-serif-title text-lg sm:text-xl font-bold tracking-tight leading-tight">PanchyBiblio</h1>
+                <p class="text-[11px] text-[#7A7267] dark:text-[#A39B8F] flex items-center gap-1">
+                  <span class="text-[#8C4A32] dark:text-[#E59B7E]">♥</span>
+                  ${escapeHtml(state.names.p1)} &amp; ${escapeHtml(state.names.p2)}
                 </p>
               </div>
             </div>
 
-            <div class="flex items-center gap-2">
+            <!-- Navegación incrustada como iconos en el menú superior -->
+            <nav class="order-3 lg:order-2 w-full lg:w-auto flex items-center justify-between sm:justify-center overflow-x-auto no-scrollbar bg-[#EFE9DE] dark:bg-[#221F1C] p-1 rounded-2xl border border-[#E6DFD3]/70 dark:border-[#2E2A25] gap-1">
+              ${navTabs.map(t => {
+                const isActive = state.activeTab === t.id;
+                return `
+                  <button onclick="state.activeTab='${t.id}'; render()" title="${t.label}"
+                    class="px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition flex items-center gap-1.5 ${isActive ? 'bg-white dark:bg-[#322D28] shadow-sm text-[#8C4A32] dark:text-[#E59B7E]' : 'text-[#6E665B] dark:text-[#9E968A] hover:text-[#2D2A26] dark:hover:text-[#EDE8E0]'}">
+                    <i data-lucide="${t.icon}" class="w-4 h-4"></i>
+                    <span class="${isActive ? 'inline' : 'hidden sm:inline'}">${t.label}</span>
+                    ${t.count !== null ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${isActive ? 'bg-[#8C4A32]/15 text-[#8C4A32] dark:bg-[#E59B7E]/20 dark:text-[#E59B7E]' : 'bg-black/5 dark:bg-white/10'}">${t.count}</span>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </nav>
+
+            <!-- Acciones -->
+            <div class="order-2 lg:order-3 flex items-center gap-1.5">
               <button onclick="state.showSyncModal = true; render()" title="Compartir / Copia de seguridad"
                 class="p-2.5 rounded-xl border border-[#E6DFD3] dark:border-[#2E2A25] bg-white dark:bg-[#221F1C] hover:bg-[#F3EDE2] dark:hover:bg-[#2C2824] transition text-xs font-medium flex items-center gap-1.5">
                 <i data-lucide="${useCloud ? 'cloud' : 'share-2'}" class="w-4 h-4 text-[#8C4A32] dark:text-[#D98A6C]"></i>
-                <span class="hidden sm:inline">${useCloud ? 'Nube activa' : 'Compartir'}</span>
               </button>
 
               <button onclick="state.showSettingsModal = true; render()" title="Editar vuestros nombres"
@@ -850,30 +883,14 @@
               ` : ''}
 
               <button onclick="openAddModal()"
-                class="ml-1 px-4 py-2.5 rounded-xl bg-[#8C4A32] hover:bg-[#733B27] text-white font-medium text-sm flex items-center gap-2 shadow-sm transition">
+                class="ml-0.5 px-3.5 py-2.5 rounded-xl bg-[#8C4A32] hover:bg-[#733B27] text-white font-medium text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition">
                 <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>Añadir libro</span>
+                <span class="hidden sm:inline">Añadir</span>
               </button>
             </div>
           </div>
 
-          <!-- TABS DE NAVEGACIÓN (5 SECCIONES) -->
-          <div class="max-w-6xl mx-auto px-4 pb-3 flex flex-col gap-3">
-            <div class="flex overflow-x-auto no-scrollbar bg-[#EFE9DE] dark:bg-[#221F1C] p-1 rounded-xl w-full sm:w-fit gap-1">
-              ${[
-                { id: 'fichas', label: `Fichas (${pendingBooks.length})`, icon: 'layout-list' },
-                { id: 'prioridad', label: 'Prioridad', icon: 'arrow-up-down' },
-                { id: 'comprado', label: `Comprado (${boughtBooks.length})`, icon: 'shopping-bag' },
-                { id: 'leidos', label: `Leídos (${readBooks.length})`, icon: 'book-check' },
-                { id: 'estanteria', label: `Estantería (${shelfBooks.length})`, icon: 'library' }
-              ].map(t => `
-                <button onclick="state.activeTab='${t.id}'; render()"
-                  class="px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition flex items-center gap-1.5 ${state.activeTab === t.id ? 'bg-white dark:bg-[#322D28] shadow-sm text-[#8C4A32] dark:text-[#E59B7E]' : 'text-[#6E665B] dark:text-[#9E968A] hover:text-[#2D2A26] dark:hover:text-[#EDE8E0]'}">
-                  <i data-lucide="${t.icon}" class="w-4 h-4"></i>
-                  ${t.label}
-                </button>
-              `).join('')}
-            </div>
+          <div class="max-w-6xl mx-auto px-4 ${state.activeTab !== 'estanteria' ? 'pb-3' : ''} flex flex-col gap-3">
 
             <!-- BARRA DE BÚSQUEDA, ORDENACIÓN Y CARPETAS DE SAGAS -->
             ${state.activeTab !== 'estanteria' ? `
@@ -927,6 +944,40 @@
 
         <!-- MAIN CONTENT -->
         <main class="max-w-6xl mx-auto px-4 py-6">
+          ${(state.activeTab === 'fichas' || state.activeTab === 'prioridad') ? `
+            <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
+              <div class="bg-white dark:bg-[#221F1C] border border-[#E6DFD3] dark:border-[#2E2A25] rounded-2xl p-4 shadow-xs">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#7A7267] dark:text-[#A39B8F]">Por comprar</p>
+                <div class="mt-1.5 flex items-baseline gap-1.5">
+                  <span class="font-serif-title text-2xl font-bold">${pendingBooks.length}</span>
+                  <span class="text-xs text-[#7A7267] dark:text-[#A39B8F]">${pendingBooks.length === 1 ? 'libro' : 'libros'}</span>
+                </div>
+              </div>
+
+              <div class="bg-white dark:bg-[#221F1C] border border-[#E6DFD3] dark:border-[#2E2A25] rounded-2xl p-4 shadow-xs">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#7A7267] dark:text-[#A39B8F]">Coste estimado</p>
+                <p class="mt-1.5 font-serif-title text-2xl font-bold text-emerald-700 dark:text-emerald-400">${totalPrice.toFixed(2)} €</p>
+              </div>
+
+              <div class="bg-white dark:bg-[#221F1C] border border-[#E6DFD3] dark:border-[#2E2A25] rounded-2xl p-4 shadow-xs">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#7A7267] dark:text-[#A39B8F]">Páginas totales</p>
+                <p class="mt-1.5 font-serif-title text-2xl font-bold">${totalPages.toLocaleString('es-ES')}</p>
+              </div>
+
+              <button onclick="state.filterBy = state.filterBy === 'p1' ? 'all' : 'p1'; render()"
+                class="text-left bg-white dark:bg-[#221F1C] border ${state.filterBy === 'p1' ? 'border-[#8C4A32] ring-2 ring-[#8C4A32]/20' : 'border-[#E6DFD3] dark:border-[#2E2A25]'} rounded-2xl p-4 shadow-xs hover:border-[#8C4A32]/50 transition">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#C26D53] dark:text-[#E59B7E] truncate">De ${escapeHtml(state.names.p1)}</p>
+                <p class="mt-1.5 font-serif-title text-2xl font-bold">${p1PendingCount}</p>
+              </button>
+
+              <button onclick="state.filterBy = state.filterBy === 'p2' ? 'all' : 'p2'; render()"
+                class="col-span-2 sm:col-span-1 text-left bg-white dark:bg-[#221F1C] border ${state.filterBy === 'p2' ? 'border-emerald-600 ring-2 ring-emerald-600/20' : 'border-[#E6DFD3] dark:border-[#2E2A25]'} rounded-2xl p-4 shadow-xs hover:border-emerald-600/50 transition">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate">De ${escapeHtml(state.names.p2)}</p>
+                <p class="mt-1.5 font-serif-title text-2xl font-bold">${p2PendingCount}</p>
+              </button>
+            </section>
+          ` : ''}
+
           ${state.activeTab === 'estanteria'
             ? renderBookshelfView(filtered)
             : filtered.length === 0
