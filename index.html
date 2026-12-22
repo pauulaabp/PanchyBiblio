@@ -170,6 +170,120 @@
     const STORAGE_KEY_BOOKS = 'nuestra_biblioteca_books_v2';
     const STORAGE_KEY_NAMES = 'nuestra_biblioteca_names_v2';
     const STORAGE_KEY_THEME = 'nuestra_biblioteca_theme_v2';
+    const STORAGE_KEY_AUTHORS = 'nuestra_biblioteca_authors_v1';
+    const STORAGE_KEY_PUBLISHERS = 'nuestra_biblioteca_publishers_v1';
+
+    function loadCustomTags(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function getAllSavedAuthors() {
+      const set = new Set(loadCustomTags(STORAGE_KEY_AUTHORS));
+      state.books.forEach(b => { if (b.author && b.author.trim()) set.add(b.author.trim()); });
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+    }
+
+    function getAllSavedPublishers() {
+      const set = new Set(loadCustomTags(STORAGE_KEY_PUBLISHERS));
+      state.books.forEach(b => { if (b.publisher && b.publisher.trim()) set.add(b.publisher.trim()); });
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+    }
+
+    function saveCustomTag(type, value) {
+      const clean = String(value || '').trim();
+      if (!clean) return;
+      const key = type === 'author' ? STORAGE_KEY_AUTHORS : STORAGE_KEY_PUBLISHERS;
+      const list = loadCustomTags(key);
+      if (!list.some(item => item.toLowerCase() === clean.toLowerCase())) {
+        list.push(clean);
+        localStorage.setItem(key, JSON.stringify(list));
+      }
+    }
+
+    function removeCustomTag(type, value) {
+      const key = type === 'author' ? STORAGE_KEY_AUTHORS : STORAGE_KEY_PUBLISHERS;
+      const list = loadCustomTags(key).filter(item => item.toLowerCase() !== String(value).toLowerCase());
+      localStorage.setItem(key, JSON.stringify(list));
+    }
+
+    function updateTagDropdown(type) {
+      const input = document.getElementById(`input-${type}`);
+      const box = document.getElementById(`suggestions-${type}`);
+      if (!input || !box) return;
+
+      const query = input.value.trim().toLowerCase();
+      const allTags = type === 'author' ? getAllSavedAuthors() : getAllSavedPublishers();
+      const matches = query
+        ? allTags.filter(t => t.toLowerCase().includes(query))
+        : allTags;
+
+      const exactExists = query && allTags.some(t => t.toLowerCase() === query);
+      const labelType = type === 'author' ? 'autores' : 'editoriales';
+
+      let html = '';
+      if (matches.length > 0) {
+        html += `<div class="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#7A7267] dark:text-[#C8B7A2] border-b border-[#EFE9DE] dark:border-[#362820]">Etiquetas guardadas (${matches.length})</div>`;
+        html += matches.map(tag => {
+          const safe = escapeHtml(tag).replace(/'/g, '&#39;');
+          return `
+            <div class="flex items-center justify-between px-3 py-2 text-sm hover:bg-[#F5EFE4] dark:hover:bg-[#32241D] cursor-pointer transition">
+              <button type="button" onmousedown="event.preventDefault(); selectTagSuggestion('${type}', '${safe}')"
+                class="flex-1 text-left truncate font-medium">
+                ${escapeHtml(tag)}
+              </button>
+              <button type="button" title="Quitar de sugerencias" onmousedown="event.preventDefault(); deleteTagSuggestion('${type}', '${safe}')"
+                class="ml-2 p-1 rounded-md text-[#9E9589] hover:text-red-600 dark:hover:text-red-400">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+      } else if (!query) {
+        html += `<div class="px-3 py-2.5 text-xs text-[#7A7267] dark:text-[#B8A58F]">Aún no hay ${labelType} guardados. Escribe uno para crearlo.</div>`;
+      }
+
+      if (query && !exactExists) {
+        const safeVal = escapeHtml(input.value.trim()).replace(/'/g, '&#39;');
+        html += `
+          <button type="button" onmousedown="event.preventDefault(); createAndSelectTag('${type}', '${safeVal}')"
+            class="w-full text-left px-3 py-2 text-xs font-semibold text-[#944E36] dark:text-[#E49072] bg-[#FAF4EB] dark:bg-[#2B1F19] hover:bg-[#F2E7D8] dark:hover:bg-[#382820] border-t border-[#EFE9DE] dark:border-[#362820] flex items-center gap-1.5">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+            Guardar "${escapeHtml(input.value.trim())}" en ${labelType}
+          </button>
+        `;
+      }
+
+      box.innerHTML = html;
+      box.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function hideTagDropdown(type) {
+      const box = document.getElementById(`suggestions-${type}`);
+      if (box) box.classList.add('hidden');
+    }
+
+    function selectTagSuggestion(type, value) {
+      const input = document.getElementById(`input-${type}`);
+      if (input) input.value = value;
+      hideTagDropdown(type);
+    }
+
+    function createAndSelectTag(type, value) {
+      saveCustomTag(type, value);
+      selectTagSuggestion(type, value);
+    }
+
+    function deleteTagSuggestion(type, value) {
+      removeCustomTag(type, value);
+      updateTagDropdown(type);
+    }
 
     const SPINE_PALETTES = [
       { bg: 'from-[#9A5037] to-[#6B3321]', text: 'text-[#FAF3E8]', accent: 'border-[#DFB87C]/60', ribbon: 'bg-[#DFB87C]' },
@@ -653,6 +767,11 @@
       const fd = new FormData(e.target);
       const title = fd.get('title').trim();
       if (!title) return;
+
+      const authorVal = fd.get('author').trim();
+      const publisherVal = fd.get('publisher').trim();
+      if (authorVal) saveCustomTag('author', authorVal);
+      if (publisherVal) saveCustomTag('publisher', publisherVal);
 
       const priceVal = parseFloat(fd.get('price'));
       const pagesVal = parseInt(fd.get('pages'), 10);
@@ -1484,6 +1603,11 @@
         coverUrl: '', synopsis: '', buyUrl: '', price: '', pages: '', addedBy: 'p1'
       };
       const existingSagas = getAllSagas();
+      const currentYear = new Date().getFullYear() + 1;
+      const yearsList = [];
+      for (let y = currentYear; y >= 1900; y--) yearsList.push(String(y));
+      const pubVal = String(b.pubDate || '').trim();
+      const hasCustomPub = pubVal && !yearsList.includes(pubVal);
 
       return `
         <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
@@ -1502,10 +1626,16 @@
                   <input required name="title" value="${escapeHtml(b.title)}" placeholder="Ej: Alas de sangre"
                     class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm" />
                 </div>
-                <div>
+                <div class="relative">
                   <label class="block text-xs font-semibold mb-1">Autor/a</label>
-                  <input name="author" value="${escapeHtml(b.author)}" placeholder="Ej: Rebecca Yarros"
+                  <input id="input-author" name="author" autocomplete="off" value="${escapeHtml(b.author)}" placeholder="Ej: Rebecca Yarros"
+                    onfocus="updateTagDropdown('author')"
+                    oninput="updateTagDropdown('author')"
+                    onblur="setTimeout(() => hideTagDropdown('author'), 160)"
                     class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm" />
+                  <div id="suggestions-author"
+                    class="hidden absolute left-0 right-0 top-full mt-1 z-30 max-h-48 overflow-y-auto rounded-2xl border border-[#D8CFC0] dark:border-[#463327] bg-white dark:bg-[#231914] shadow-xl">
+                  </div>
                 </div>
               </div>
 
@@ -1519,17 +1649,27 @@
                 </datalist>
               </div>
 
-              <!-- Editorial y Fecha de publicación -->
+              <!-- Editorial y Año de publicación -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
+                <div class="relative">
                   <label class="block text-xs font-semibold mb-1">Editorial (opcional)</label>
-                  <input name="publisher" value="${escapeHtml(b.publisher)}" placeholder="Ej: Planeta, Nocturna..."
+                  <input id="input-publisher" name="publisher" autocomplete="off" value="${escapeHtml(b.publisher)}" placeholder="Ej: Planeta, Nocturna..."
+                    onfocus="updateTagDropdown('publisher')"
+                    oninput="updateTagDropdown('publisher')"
+                    onblur="setTimeout(() => hideTagDropdown('publisher'), 160)"
                     class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm" />
+                  <div id="suggestions-publisher"
+                    class="hidden absolute left-0 right-0 top-full mt-1 z-30 max-h-48 overflow-y-auto rounded-2xl border border-[#D8CFC0] dark:border-[#463327] bg-white dark:bg-[#231914] shadow-xl">
+                  </div>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold mb-1">Fecha / Año de publicación</label>
-                  <input name="pubDate" value="${escapeHtml(b.pubDate)}" placeholder="Ej: Octubre 2023 o 2023"
-                    class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm" />
+                  <label class="block text-xs font-semibold mb-1">Año de publicación</label>
+                  <select name="pubDate"
+                    class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm">
+                    <option value="">Sin especificar</option>
+                    ${hasCustomPub ? `<option value="${escapeHtml(pubVal)}" selected>${escapeHtml(pubVal)}</option>` : ''}
+                    ${yearsList.map(y => `<option value="${y}" ${pubVal === y ? 'selected' : ''}>${y}</option>`).join('')}
+                  </select>
                 </div>
               </div>
 
