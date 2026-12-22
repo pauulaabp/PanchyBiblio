@@ -1,0 +1,80 @@
+{
+  "names": {
+    "p1": "Paulichurri",
+    "p2": "Danichurri"
+  },
+  "books": [
+    {
+      "id": "demo-1",
+      "title": "Yesteryear",
+      "author": "Caro Claire Burke",
+      "saga": "",
+      "publisher": "ADN",
+      "pubDate": "",
+      "coverUrl": "https://m.media-amazon.com/images/I/61ImFbSbmRL._AC_AIweblab1392912,T4_FMavif_SF523.5,783.0_PQ65_.jpg?aicid=detailPage-mediaBlock",
+      "synopsis": "Natalie Heller Mills es la perfecta mujer americana tradicional: esposa, madre de seis hijos y reina de las redes sociales, donde millones de seguidores consumen fascinados su idílica vida de \"tradwife\" al estilo pionero en un rancho de encanto rústico. Detrás de las cámaras, sin embargo, hay niñeras, productores, electrodomésticos industriales y un marido heredero de una poderosa dinastía política. Pero a Natalie no le importa mientras su imperio siga creciendo y las \"Mujeres Enfadadas\" sigan odiándola desde la distancia.",
+      "buyUrl": "https://www.amazon.es/Yesteryear-AdN-Editorial-Grupo-Anaya/dp/B0GP6VY15W/ref=sr_1_1?crid=1LLJK6F5NUE33&dib=eyJ2IjoiMSJ9.jO0pJiHbHqP6QSwnVRh51zC-tgTS0_1ukg8YuSI6CDM2OuQY2cq07qniJUhrtu7-KGFq4Tju-tXuVBvRbjr6YthiTFhh2l9HhoVHqqydUbR8sDh-sMvK-VLqcTHfUzSCRwhSDpZykqonp5RBKjV2iFd4J-32xyLf_VUMi8LYvIOHDsjeyqmu-3-YJ-YN-9cJGbdnMSCullP_dwzc4ezzvW2PU62s7lkqb_rnmbIvVZE._QX9xGOLFctL9_qUDNqvPb3qSvOobB0TEuBKgyp8FMg&dib_tag=se&keywords=yesteryear&qid=1797945059&s=books&sprefix=yeste%2Cstripbooks%2C224&sr=1-1&ufe=app_do%3Aamzn1.fos.fde3827e-5b32-4544-acac-9bcf8407a6a6&th=1",
+      "price": 20,
+      "pages": 488,
+      "addedBy": "p1",
+      "status": "pendiente",
+      "priority": 0,
+      "rating": 0,
+      "review": ""
+    },
+    {
+      "id": "demo-2",
+      "title": "Las casualidades no existen",
+      "author": "Borja Vilaseca",
+      "saga": "",
+      "publisher": "",
+      "pubDate": "",
+      "coverUrl": "https://m.media-amazon.com/images/I/71BGfdAgTrL._AC_AIweblab1392912,T4_FMavif_SF514.5,783.0_PQ65_.jpg?aicid=detailPage-mediaBlock",
+      "synopsis": "El libro que hará que los creyentes cuestionen la religión y los ateos se abran a la espiritualidad.\n\nEstamos viviendo un hecho histórico imparable: cada vez la gente cree menos en las instituciones religiosas y -sin embargo- está cada vez más en contacto con su dimensión espiritual. Y esto se debe a que se está democratizando la sabiduría, provocando que los buscadores occidentales se adentren en la filosofía oriental. Como consecuencia de este viaje de autoconocimiento se está produciendo un despertar masivo de consciencia. Es decir, un profundo cambio en nuestra manera de concebirnos a nosotros mismos y de relacionarnos con la vida.",
+      "buyUrl": "https://www.amazon.es/Las-casualidades-existen-Espiritualidad-escépticos/dp/8466362452/ref=asc_df_8466362452?mcid=1a0eb58cc3803b8380672f26976e9488&tag=googshopes-21&linkCode=df0&hvadid=699803199767&hvpos=&hvnetw=g&hvrand=12622944783017147521&hvpone=&hvptwo=&hvqmt=&hvdev=c&hvdvcmdl=&hvlocint=&hvlocphy=9219982&hvtargid=pla-1954446123114&hvcampaign=21298832630&hvocijid=12622944783017147521-8466362452-&hvexpln=0&th=1",
+      "price": 12,
+      "pages": 280,
+      "addedBy": "p2",
+      "status": "pendiente",
+      "priority": 1,
+      "rating": 0,
+      "review": ""
+    },
+    {
+      "id": "demo-3",
+      "title": "Proyecto Hail Mary",
+      "author": "Andy Weir",
+      "saga": "",
+      "publisher": "Nova",
+      "pubDate": "2021",
+      "coverUrl": "https://images.unsplash.com/photo-1532012197267-da84d127e765?auto=format&fit=crop&w=600&q=80",
+      "synopsis": "Ryland Grace despierta de un coma en una nave espacial sin recordar quién es ni cuál es su misión, descubriendo que es el único superviviente para salvar la Tierra.",
+      "buyUrl": "https://www.amazon.es",
+      "price": 21.8,
+      "pages": 528,
+      "addedBy": "p2",
+      "status": "comprado",
+      "priority": 2,
+      "rating": 0,
+      "review": ""
+    },
+    {
+      "id": "demo-4",
+      "title": "Circe",
+      "author": "Madeline Miller",
+      "saga": "",
+      "publisher": "AdN",
+      "pubDate": "2019",
+      "coverUrl": "https://images.unsplash.com/photo-1589829085413-56de8ae18c73?auto=format&fit=crop&w=600&q=80",
+      "synopsis": "La historia de la hechicera de la Odisea contada desde su propia voz, explorando su destierro en la isla de Eea.",
+      "buyUrl": "https://www.amazon.es",
+      "price": 19.9,
+      "pages": 448,
+      "addedBy": "p1",
+      "status": "leido",
+      "priority": 3,
+      "rating": 5,
+      "review": "Nos encantó a los dos. Una ambientación mitológica preciosa y súper adictiva."
+    }
+  ]
+}
