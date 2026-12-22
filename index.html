@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PanchyBiblio</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%239C5338'/%3E%3Cstop offset='100%25' stop-color='%235D2E1D'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='4' y='4' width='56' height='56' rx='13' fill='none' stroke='%23F3D9B1' stroke-opacity='0.35' stroke-width='1.5'/%3E%3Ctext x='32' y='21' text-anchor='middle' font-family='Georgia,serif' font-size='12' font-weight='bold' fill='%23F3D9B1' letter-spacing='1'%3E19%3C/text%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Georgia,serif' font-size='23' font-weight='bold' fill='%23FAF7F2'%3EP%26amp;D%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/jpeg" href="logo.jpg" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -13,11 +13,34 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     body { font-family: 'Inter', sans-serif; }
     .font-serif-title { font-family: 'Playfair Display', serif; }
+    .font-stats {
+      font-family: 'Fraunces', serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    /* Modo oscuro cálido estilo biblioteca nocturna (cuero, caoba y dorado) */
+    html.dark body {
+      background-color: #140F0D;
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(148, 78, 54, 0.22), transparent),
+        radial-gradient(ellipse 60% 40% at 90% 100%, rgba(111, 130, 97, 0.12), transparent);
+      color: #F2E9DC;
+    }
+    html.dark header {
+      background-color: rgba(24, 17, 14, 0.90) !important;
+      border-color: #3F2E23 !important;
+    }
+    .dark .dark-card-rich {
+      background: linear-gradient(145deg, #251B16 0%, #1C1410 100%);
+      border-color: #463327;
+      box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(230, 192, 123, 0.08);
+    }
     .line-clamp-3 {
       display: -webkit-box;
       -webkit-line-clamp: 3;
@@ -61,7 +84,7 @@
     .rotate-y-180 { transform: rotateY(180deg); }
   </style>
 </head>
-<body class="bg-[#FAF7F2] text-[#2D2A26] dark:bg-[#171513] dark:text-[#EDE8E0] transition-colors duration-200 min-h-screen">
+<body class="bg-[#FAF7F0] text-[#3B2B22] dark:bg-[#171412] dark:text-[#EDE8E0] transition-colors duration-200 min-h-screen">
 
   <div id="app"></div>
 
@@ -149,14 +172,14 @@
     const STORAGE_KEY_THEME = 'nuestra_biblioteca_theme_v2';
 
     const SPINE_PALETTES = [
-      { bg: 'from-[#7C2D12] to-[#581C0C]', text: 'text-amber-100', accent: 'border-amber-300/40' },
-      { bg: 'from-[#1E3A5F] to-[#12243B]', text: 'text-sky-100', accent: 'border-sky-300/40' },
-      { bg: 'from-[#1B4332] to-[#0F291E]', text: 'text-emerald-100', accent: 'border-emerald-300/40' },
-      { bg: 'from-[#4A1D4E] to-[#2E1031]', text: 'text-fuchsia-100', accent: 'border-fuchsia-300/40' },
-      { bg: 'from-[#78350F] to-[#451A03]', text: 'text-yellow-100', accent: 'border-yellow-300/40' },
-      { bg: 'from-[#374151] to-[#1F2937]', text: 'text-gray-100', accent: 'border-gray-300/40' },
-      { bg: 'from-[#881337] to-[#4C0519]', text: 'text-rose-100', accent: 'border-rose-300/40' },
-      { bg: 'from-[#3F6212] to-[#1A2E05]', text: 'text-lime-100', accent: 'border-lime-300/40' }
+      { bg: 'from-[#9A5037] to-[#6B3321]', text: 'text-[#FAF3E8]', accent: 'border-[#DFB87C]/60', ribbon: 'bg-[#DFB87C]' },
+      { bg: 'from-[#6F8261] to-[#49573F]', text: 'text-[#FAF7F0]', accent: 'border-[#DFB87C]/60', ribbon: 'bg-[#C49A5B]' },
+      { bg: 'from-[#B68443] to-[#7F5824]', text: 'text-[#FFFDF8]', accent: 'border-[#F7E5C4]/60', ribbon: 'bg-[#944E36]' },
+      { bg: 'from-[#5D4133] to-[#3A271D]', text: 'text-[#F5E6D0]', accent: 'border-[#D6AD72]/55', ribbon: 'bg-[#DFB87C]' },
+      { bg: 'from-[#DFC8A2] to-[#C2A67A]', text: 'text-[#3F2C20]', accent: 'border-[#7C5333]/40', ribbon: 'bg-[#944E36]' },
+      { bg: 'from-[#7E3F3B] to-[#522422]', text: 'text-[#FAF2E9]', accent: 'border-[#DFB87C]/55', ribbon: 'bg-[#DFB87C]' },
+      { bg: 'from-[#5B6F5F] to-[#3B4A3E]', text: 'text-[#F4F7F2]', accent: 'border-[#D6AD72]/55', ribbon: 'bg-[#D6AD72]' },
+      { bg: 'from-[#85583A] to-[#593823]', text: 'text-[#FAF0E2]', accent: 'border-[#E6C794]/60', ribbon: 'bg-[#6F8261]' }
     ];
 
     let state = {
@@ -744,9 +767,8 @@
 
     function renderBrandLogo(sizeClass = 'w-11 h-11') {
       return `
-        <div class="${sizeClass} rounded-2xl bg-gradient-to-br from-[#9C5338] to-[#5D2E1D] text-[#FAF7F2] flex flex-col items-center justify-center shadow-md border border-[#F3D9B1]/30 relative shrink-0 select-none">
-          <span class="text-[9px] font-bold tracking-widest text-[#F3D9B1] leading-none mb-0.5">19</span>
-          <span class="font-serif-title text-sm sm:text-base font-bold leading-none tracking-tight">P<span class="text-[#F3D9B1] text-xs mx-[1px]">&amp;</span>D</span>
+        <div class="${sizeClass} rounded-2xl overflow-hidden bg-[#FAF7F0] shadow-md border border-[#C99D5B]/50 shrink-0 select-none">
+          <img src="logo.jpg" alt="PanchyBiblio D &amp; P · 19" class="w-full h-full object-cover scale-110" />
         </div>
       `;
     }
@@ -946,34 +968,34 @@
         <main class="max-w-6xl mx-auto px-4 py-6">
           ${(state.activeTab === 'fichas' || state.activeTab === 'prioridad') ? `
             <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
-              <div class="bg-white dark:bg-[#221F1C] border border-[#E6DFD3] dark:border-[#2E2A25] rounded-2xl p-4 shadow-xs">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#7A7267] dark:text-[#A39B8F]">Por comprar</p>
+              <div class="bg-[#FFFDF8] dark-card-rich border border-[#E5DCCB] rounded-2xl p-4 shadow-xs">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#7A7267] dark:text-[#C8B7A2]">Por comprar</p>
                 <div class="mt-1.5 flex items-baseline gap-1.5">
-                  <span class="font-serif-title text-2xl font-bold">${pendingBooks.length}</span>
-                  <span class="text-xs text-[#7A7267] dark:text-[#A39B8F]">${pendingBooks.length === 1 ? 'libro' : 'libros'}</span>
+                  <span class="font-stats text-2xl sm:text-3xl font-bold dark:text-[#F6EBDD]">${pendingBooks.length}</span>
+                  <span class="text-xs text-[#7A7267] dark:text-[#B8A58F]">${pendingBooks.length === 1 ? 'libro' : 'libros'}</span>
                 </div>
               </div>
 
-              <div class="bg-white dark:bg-[#221F1C] border border-[#E6DFD3] dark:border-[#2E2A25] rounded-2xl p-4 shadow-xs">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#7A7267] dark:text-[#A39B8F]">Coste estimado</p>
-                <p class="mt-1.5 font-serif-title text-2xl font-bold text-emerald-700 dark:text-emerald-400">${totalPrice.toFixed(2)} €</p>
+              <div class="bg-[#FFFDF8] dark-card-rich border border-[#E5DCCB] rounded-2xl p-4 shadow-xs">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#6F8261] dark:text-[#A9C293]">Coste estimado</p>
+                <p class="mt-1.5 font-stats text-2xl sm:text-3xl font-bold text-[#6F8261] dark:text-[#B3CC9D]">${totalPrice.toFixed(2)} €</p>
               </div>
 
-              <div class="bg-white dark:bg-[#221F1C] border border-[#E6DFD3] dark:border-[#2E2A25] rounded-2xl p-4 shadow-xs">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#7A7267] dark:text-[#A39B8F]">Páginas totales</p>
-                <p class="mt-1.5 font-serif-title text-2xl font-bold">${totalPages.toLocaleString('es-ES')}</p>
+              <div class="bg-[#FFFDF8] dark-card-rich border border-[#E5DCCB] rounded-2xl p-4 shadow-xs">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#7A7267] dark:text-[#C8B7A2]">Páginas totales</p>
+                <p class="mt-1.5 font-stats text-2xl sm:text-3xl font-bold dark:text-[#E6C07B]">${totalPages.toLocaleString('es-ES')}</p>
               </div>
 
               <button onclick="state.filterBy = state.filterBy === 'p1' ? 'all' : 'p1'; render()"
-                class="text-left bg-white dark:bg-[#221F1C] border ${state.filterBy === 'p1' ? 'border-[#8C4A32] ring-2 ring-[#8C4A32]/20' : 'border-[#E6DFD3] dark:border-[#2E2A25]'} rounded-2xl p-4 shadow-xs hover:border-[#8C4A32]/50 transition">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#C26D53] dark:text-[#E59B7E] truncate">De ${escapeHtml(state.names.p1)}</p>
-                <p class="mt-1.5 font-serif-title text-2xl font-bold">${p1PendingCount}</p>
+                class="text-left bg-[#FFFDF8] dark-card-rich border ${state.filterBy === 'p1' ? 'border-[#944E36] dark:border-[#E49072] ring-2 ring-[#944E36]/25' : 'border-[#E5DCCB]'} rounded-2xl p-4 shadow-xs hover:border-[#944E36]/60 transition">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#944E36] dark:text-[#E49072] truncate">De ${escapeHtml(state.names.p1)}</p>
+                <p class="mt-1.5 font-stats text-2xl sm:text-3xl font-bold dark:text-[#F4C4B2]">${p1PendingCount}</p>
               </button>
 
               <button onclick="state.filterBy = state.filterBy === 'p2' ? 'all' : 'p2'; render()"
-                class="col-span-2 sm:col-span-1 text-left bg-white dark:bg-[#221F1C] border ${state.filterBy === 'p2' ? 'border-emerald-600 ring-2 ring-emerald-600/20' : 'border-[#E6DFD3] dark:border-[#2E2A25]'} rounded-2xl p-4 shadow-xs hover:border-emerald-600/50 transition">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 truncate">De ${escapeHtml(state.names.p2)}</p>
-                <p class="mt-1.5 font-serif-title text-2xl font-bold">${p2PendingCount}</p>
+                class="col-span-2 sm:col-span-1 text-left bg-[#FFFDF8] dark-card-rich border ${state.filterBy === 'p2' ? 'border-[#6F8261] dark:border-[#A9C293] ring-2 ring-[#6F8261]/25' : 'border-[#E5DCCB]'} rounded-2xl p-4 shadow-xs hover:border-[#6F8261]/60 transition">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#6F8261] dark:text-[#A9C293] truncate">De ${escapeHtml(state.names.p2)}</p>
+                <p class="mt-1.5 font-stats text-2xl sm:text-3xl font-bold dark:text-[#B3CC9D]">${p2PendingCount}</p>
               </button>
             </section>
           ` : ''}
@@ -1269,75 +1291,95 @@
     function renderBookshelfView(books) {
       if (books.length === 0) {
         return `
-          <div class="text-center py-20 bg-white/60 dark:bg-[#221F1C]/60 rounded-3xl border border-dashed border-[#D8CFC0] dark:border-[#36312B]">
-            <i data-lucide="library" class="w-12 h-12 mx-auto text-[#B5AA99] mb-3"></i>
+          <div class="text-center py-20 bg-[#FFFDF8]/80 dark:bg-[#221F1C]/60 rounded-3xl border border-dashed border-[#C99D5B]/50 dark:border-[#36312B]">
+            <img src="logo.jpg" alt="PanchyBiblio" class="w-20 h-20 mx-auto rounded-full object-cover border-2 border-[#C99D5B]/50 mb-4 shadow-sm" />
             <h3 class="font-serif-title text-xl font-semibold mb-1">Vuestra estantería está esperando su primer libro</h3>
-            <p class="text-sm text-[#7A7267] dark:text-[#A39B8F]">Cuando marquéis algún libro como «Ya comprado», aparecerá colocado aquí.</p>
+            <p class="text-sm text-[#7A7267] dark:text-[#A39B8F]">Cuando marquéis algún libro como «Ya comprado», aparecerá encuadernado aquí.</p>
           </div>
         `;
       }
 
-      // Dividir en baldas de hasta 8 libros para móviles/escritorio
       const chunkSize = 8;
       const shelves = [];
       for (let i = 0; i < books.length; i += chunkSize) {
         shelves.push(books.slice(i, i + chunkSize));
       }
+      const readCount = books.filter(b => b.status === 'leido').length;
 
       return `
-        <div class="mb-6 flex flex-wrap items-center justify-between gap-2 bg-[#F3EDE2] dark:bg-[#221F1C] px-4 py-3 rounded-2xl text-xs text-[#6E665B] dark:text-[#A39B8F]">
-          <span class="flex items-center gap-2">
-            <i data-lucide="sparkles" class="w-4 h-4 text-[#8C4A32] dark:text-[#E59B7E]"></i>
-            Pulsa sobre cualquier lomo para sacar el libro de la estantería, ver su portada en 3D y leer su ficha.
-          </span>
-          <span class="font-semibold">${books.length} ${books.length === 1 ? 'libro en casa' : 'libros en casa'}</span>
+        <!-- Cabecera protagonista de la Estantería -->
+        <div class="mb-8 bg-gradient-to-r from-[#F6EFE2] via-[#FAF7F0] to-[#F3EBE0] dark:from-[#231E1A] dark:via-[#1E1A17] dark:to-[#231E1A] border border-[#DFC9A6] dark:border-[#382F26] rounded-3xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <img src="logo.jpg" alt="Logo D &amp; P · 19" class="w-16 h-16 rounded-2xl object-cover border-2 border-[#C99D5B]/60 shadow-sm shrink-0" />
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-serif-title text-xl sm:text-2xl font-bold text-[#944E36] dark:text-[#E59B7E]">Vuestra Estantería</h2>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-widest uppercase bg-[#6F8261]/15 text-[#5A6B4D] dark:text-[#A4B894] border border-[#6F8261]/30">D &amp; P · 19</span>
+              </div>
+              <p class="text-xs text-[#6E5E52] dark:text-[#A39B8F] mt-0.5">
+                Pulsa sobre cualquier lomo encuadernado para sacarlo, ver su portada en 3D y leer vuestra reseña.
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="px-4 py-2 rounded-2xl bg-[#FFFDF8] dark-card-rich border border-[#E5DCCB] text-center">
+              <p class="text-[10px] uppercase tracking-wider text-[#7A7267] dark:text-[#C8B7A2] font-semibold">En casa</p>
+              <p class="font-stats text-xl font-bold text-[#944E36] dark:text-[#E49072]">${books.length}</p>
+            </div>
+            <div class="px-4 py-2 rounded-2xl bg-[#FFFDF8] dark-card-rich border border-[#E5DCCB] text-center">
+              <p class="text-[10px] uppercase tracking-wider text-[#7A7267] dark:text-[#C8B7A2] font-semibold">Leídos</p>
+              <p class="font-stats text-xl font-bold text-[#6F8261] dark:text-[#B3CC9D]">${readCount}</p>
+            </div>
+          </div>
         </div>
 
-        <div class="space-y-12 py-4">
+        <!-- Mueble de estantería con mayor protagonismo -->
+        <div class="space-y-12 py-2">
           ${shelves.map((shelfBooks, shelfIdx) => `
-            <div class="relative">
-              <!-- Fondo interior de la balda -->
-              <div class="bg-gradient-to-b from-[#EAE1D2]/70 to-[#DFD3C0]/90 dark:from-[#1E1B18] dark:to-[#141210] rounded-t-2xl border-x border-t border-[#D6C9B4] dark:border-[#2C2722] px-4 sm:px-8 pt-10 pb-0 flex items-end justify-center sm:justify-start gap-1.5 sm:gap-2.5 overflow-x-auto min-h-[250px]">
+            <div class="relative rounded-3xl overflow-hidden shadow-lg border-x-[6px] border-t-[6px] border-[#784A26] dark:border-[#3E2715] bg-[#633B1D] dark:bg-[#2B1B0E]">
+              <!-- Fondo interior cálido pergamino/madera -->
+              <div class="bg-gradient-to-b from-[#EDE3D2] via-[#E5D7C1] to-[#D6C3A5] dark:from-[#211C17] dark:via-[#1B1713] dark:to-[#13100D] px-5 sm:px-10 pt-12 pb-0 flex items-end justify-center sm:justify-start gap-2 sm:gap-3 overflow-x-auto min-h-[290px] shadow-inner">
                 ${shelfBooks.map((book, idx) => {
                   const globalIdx = shelfIdx * chunkSize + idx;
                   const palette = SPINE_PALETTES[globalIdx % SPINE_PALETTES.length];
-                  // Grosor y altura variables según páginas
                   const pages = Number(book.pages) || 320;
-                  const widthPx = Math.max(40, Math.min(68, Math.round(pages / 11)));
-                  const heightPx = 195 + ((globalIdx * 13) % 28);
+                  const widthPx = Math.max(46, Math.min(74, Math.round(pages / 10)));
+                  const heightPx = 212 + ((globalIdx * 17) % 36);
 
                   return `
                     <button onclick="state.shelfInspectBook = state.books.find(b => b.id === '${book.id}'); state.shelfFlipped = false; render()"
                       style="width: ${widthPx}px; height: ${heightPx}px; animation-delay: ${globalIdx * 70}ms;"
                       title="${escapeHtml(book.title)} (${book.status === 'leido' ? 'Leído' : 'Comprado'})"
-                      class="animate-book-in book-spine shrink-0 rounded-t-md bg-gradient-to-r ${palette.bg} ${palette.text} relative flex flex-col items-center justify-between py-3 px-1 cursor-pointer select-none border-t border-white/20">
+                      class="animate-book-in book-spine shrink-0 rounded-t-md bg-gradient-to-r ${palette.bg} ${palette.text} relative flex flex-col items-center justify-between py-3 px-1 cursor-pointer select-none border-t border-white/25">
 
-                      <!-- Detalle superior del lomo -->
-                      <div class="w-full border-b ${palette.accent} pb-1 flex flex-col items-center gap-1">
-                        ${book.status === 'leido'
-                          ? `<span class="w-2 h-2 rounded-full bg-amber-400 shadow-xs" title="Leído"></span>`
-                          : `<span class="w-2 h-2 rounded-full bg-emerald-400/70" title="Pendiente de leer"></span>`
-                        }
+                      ${book.status === 'leido' ? `
+                        <!-- Marcapáginas de cinta estilo logo -->
+                        <span class="absolute -top-1 right-2 w-2 h-6 ${palette.ribbon} rounded-b-sm shadow-sm opacity-95" title="Leído"></span>
+                      ` : ''}
+
+                      <!-- Nervios / bandas doradas superiores -->
+                      <div class="w-full border-y ${palette.accent} py-1 flex flex-col items-center gap-0.5 mt-1">
+                        <span class="text-[9px] leading-none opacity-85">${book.status === 'leido' ? '♥' : '✦'}</span>
                       </div>
 
                       <!-- Título en vertical -->
-                      <div class="flex-1 flex items-center justify-center overflow-hidden my-1 w-full">
+                      <div class="flex-1 flex items-center justify-center overflow-hidden my-1.5 w-full">
                         <span style="writing-mode: vertical-rl; transform: rotate(180deg);"
-                          class="font-serif-title text-xs font-bold tracking-wide max-h-[135px] overflow-hidden text-ellipsis whitespace-nowrap px-0.5">
+                          class="font-serif-title text-xs sm:text-[13px] font-bold tracking-wide max-h-[145px] overflow-hidden text-ellipsis whitespace-nowrap px-0.5">
                           ${escapeHtml(book.title)}
                         </span>
                       </div>
 
-                      <!-- Detalle inferior del lomo -->
-                      <div class="w-full border-t ${palette.accent} pt-1 text-[9px] opacity-80 truncate text-center">
-                        ${book.author ? escapeHtml(book.author.split(' ').pop()) : ''}
+                      <!-- Bandas doradas inferiores + autor -->
+                      <div class="w-full border-y ${palette.accent} py-1 text-[9px] font-medium opacity-85 truncate text-center">
+                        ${book.author ? escapeHtml(book.author.split(' ').pop()) : '·'}
                       </div>
                     </button>
                   `;
                 }).join('')}
               </div>
-              <!-- Tabla de madera de la balda -->
-              <div class="shelf-plank h-5 rounded-b-xl w-full relative z-10"></div>
+              <!-- Balda de madera protagonista -->
+              <div class="shelf-plank h-6 w-full relative z-10 border-t border-[#A67449]/40"></div>
             </div>
           `).join('')}
         </div>
