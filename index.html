@@ -343,7 +343,9 @@
       filterSaga: 'all', // 'all' | nombre de saga
       groupBySaga: false,
       collapsedSagas: {},
-      sortBy: 'priority', // 'priority' | 'price-asc' | 'price-desc' | 'pages-asc' | 'pages-desc' | 'person'
+      sortBy: 'priority',
+      boughtFilter: 'todos',
+      priorityMode: 'compra', // 'compra' | 'lectura' (solo pestaña Prioridad) // 'todos' | 'sin-leer' | 'leidos' (solo pestaña Comprado) // 'priority' | 'price-asc' | 'price-desc' | 'pages-asc' | 'pages-desc' | 'person'
       showFormModal: false,
       editingBook: null,
       selectedBook: null,
@@ -686,10 +688,14 @@
 
     function getFilteredBooksForTab(tab) {
       let base = [];
-      if (tab === 'fichas' || tab === 'prioridad') {
+      if (tab === 'fichas') {
         base = state.books.filter(b => b.status === 'pendiente');
+      } else if (tab === 'prioridad') {
+        base = state.priorityMode === 'lectura'
+          ? state.books.filter(b => b.status === 'comprado')
+          : state.books.filter(b => b.status === 'pendiente');
       } else if (tab === 'comprado') {
-        base = state.books.filter(b => b.status === 'comprado');
+        base = state.books.filter(b => b.status === 'comprado' || b.status === 'leido');
       } else if (tab === 'progreso') {
         base = state.books.filter(b => b.readingP1 || b.readingP2);
       } else if (tab === 'leidos' || tab === 'resenas') {
@@ -699,6 +705,8 @@
       }
 
       const filtered = base.filter(b => {
+        if (tab === 'comprado' && state.boughtFilter === 'sin-leer' && b.status === 'leido') return false;
+        if (tab === 'comprado' && state.boughtFilter === 'leidos' && b.status !== 'leido') return false;
         if (state.filterBy !== 'all') {
           if (tab === 'progreso') {
             if (state.filterBy === 'p1' && !b.readingP1) return false;
@@ -723,6 +731,10 @@
 
       if (tab === 'prioridad') {
         return filtered.sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
+      }
+      if (tab === 'comprado') {
+        const ordered = sortBooks(filtered);
+        return [...ordered.filter(b => b.status !== 'leido'), ...ordered.filter(b => b.status === 'leido')];
       }
       if (tab === 'leidos' || tab === 'resenas') {
         const reviewComplete = (b) => Boolean((b.ratingP1 || b.reviewP1) && (b.ratingP2 || b.reviewP2));
@@ -862,7 +874,7 @@
 
     function movePriority(id, direction) {
       const wishlist = state.books
-        .filter(b => b.status === 'pendiente')
+        .filter(b => b.status === (state.priorityMode === 'lectura' ? 'comprado' : 'pendiente'))
         .sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
       const idx = wishlist.findIndex(b => b.id === id);
       if (idx === -1) return;
@@ -887,7 +899,7 @@
     function handleDrop(targetId) {
       if (!state.draggedId || state.draggedId === targetId) return;
       const wishlist = state.books
-        .filter(b => b.status === 'pendiente')
+        .filter(b => b.status === (state.priorityMode === 'lectura' ? 'comprado' : 'pendiente'))
         .sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
       const fromIdx = wishlist.findIndex(b => b.id === state.draggedId);
       const toIdx = wishlist.findIndex(b => b.id === targetId);
@@ -1096,7 +1108,7 @@
       }
 
       const pendingBooks = state.books.filter(b => b.status === 'pendiente');
-      const boughtBooks = state.books.filter(b => b.status === 'comprado');
+      const boughtBooks = state.books.filter(b => b.status === 'comprado' || b.status === 'leido');
       const readBooks = state.books.filter(b => b.status === 'leido');
       const shelfBooks = state.books.filter(b => b.status === 'comprado' || b.status === 'leido');
       const readingBooks = state.books.filter(b => b.readingP1 || b.readingP2);
@@ -1206,6 +1218,15 @@
                   </select>
                 ` : ''}
 
+                ${state.activeTab === 'comprado' ? `
+                  <select onchange="state.boughtFilter = this.value; render()" title="Filtrar comprados"
+                    class="px-3 py-1.5 text-sm rounded-xl border border-[#E6DFD3] dark:border-[#2E2A25] bg-white dark:bg-[#221F1C] focus:outline-none">
+                    <option value="todos" ${state.boughtFilter === 'todos' ? 'selected' : ''}>Todos</option>
+                    <option value="sin-leer" ${state.boughtFilter === 'sin-leer' ? 'selected' : ''}>Sin leer</option>
+                    <option value="leidos" ${state.boughtFilter === 'leidos' ? 'selected' : ''}>Leídos</option>
+                  </select>
+                ` : ''}
+
                 <select onchange="state.filterBy = this.value; render()" title="Filtrar por persona"
                   class="px-3 py-1.5 text-sm rounded-xl border border-[#E6DFD3] dark:border-[#2E2A25] bg-white dark:bg-[#221F1C] focus:outline-none">
                   <option value="all" ${state.filterBy === 'all' ? 'selected' : ''}>Ambos</option>
@@ -1221,7 +1242,7 @@
 
         <!-- MAIN CONTENT -->
         <main class="max-w-6xl mx-auto px-4 py-6">
-          ${(state.activeTab === 'fichas' || state.activeTab === 'prioridad') ? `
+          ${(state.activeTab === 'fichas' || (state.activeTab === 'prioridad' && state.priorityMode === 'compra')) ? `
             <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
               <div class="bg-[#FFFDF8] dark-card-rich border border-[#E5DCCB] rounded-2xl p-4 shadow-xs">
                 <p class="text-[11px] font-semibold uppercase tracking-wider text-[#7A7267] dark:text-[#C8B7A2]">Por comprar</p>
@@ -1503,8 +1524,12 @@
 
     function renderCoverWall(books) {
       return `
-        <div class="mb-4 flex items-center justify-between bg-[#F3EDE2] dark:bg-[#221F1C] px-4 py-2.5 rounded-xl text-xs text-[#6E665B] dark:text-[#A39B8F]">
-          <span>Arrastra las portadas o usa las flechas para ordenar vuestra prioridad de compra. Pulsa una portada para ver su ficha.</span>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 bg-[#F3EDE2] dark:bg-[#221F1C] px-4 py-2.5 rounded-xl text-xs text-[#6E665B] dark:text-[#A39B8F]">
+          <span>Arrastra las portadas o usa las flechas para ordenar vuestra prioridad de ${state.priorityMode === 'lectura' ? 'lectura' : 'compra'}. Pulsa una portada para ver su ficha.</span>
+          <div class="flex rounded-lg overflow-hidden border border-[#D8CFC0] dark:border-[#36312B]">
+            <button onclick="state.priorityMode = 'compra'; render()" class="px-3 py-1.5 font-medium ${state.priorityMode === 'compra' ? 'bg-[#8C4A32] text-white' : 'bg-white dark:bg-[#171513]'}">Prioridad de compra</button>
+            <button onclick="state.priorityMode = 'lectura'; render()" class="px-3 py-1.5 font-medium ${state.priorityMode === 'lectura' ? 'bg-[#8C4A32] text-white' : 'bg-white dark:bg-[#171513]'}">Prioridad de lectura</button>
+          </div>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
           ${books.map((book, index) => `
