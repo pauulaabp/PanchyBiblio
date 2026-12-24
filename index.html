@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PanchyBiblio</title>
   <link rel="icon" type="image/jpeg" href="logo.jpg" />
+  <title>PanchyBiblio</title>
+  
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -82,6 +83,11 @@
     .preserve-3d { transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1); }
     .backface-hidden { backface-visibility: hidden; }
     .rotate-y-180 { transform: rotateY(180deg); }
+    .progress-track { background: rgba(0,0,0,.55); backdrop-filter: blur(3px); }
+    .progress-fill { transition: width .45s ease, background-color .3s ease; }
+    .shelf-decor { filter: drop-shadow(0 8px 8px rgba(0,0,0,.25)); }
+    @keyframes candleGlow { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+    .candle-glow { animation: candleGlow 1.8s ease-in-out infinite; transform-origin: bottom center; }
   </style>
 </head>
 <body class="bg-[#FAF7F0] text-[#3B2B22] dark:bg-[#171412] dark:text-[#EDE8E0] transition-colors duration-200 min-h-screen">
@@ -112,6 +118,17 @@
     let authError = '';
     let authMessage = '';
     let authLoading = false;
+    let showPassword = false;
+    let authEmailValue = '';
+    let authPasswordValue = '';
+    // Si cada uno entra con su correo, escribe aquí cuál es cuál y la web sabrá quién eres.
+    const PERSON_EMAILS = { p1: '', p2: '' };
+    function personFromEmail(email) {
+      const e = String(email || '').trim().toLowerCase();
+      if (PERSON_EMAILS.p2 && e === PERSON_EMAILS.p2.toLowerCase()) return 'p2';
+      if (PERSON_EMAILS.p1 && e === PERSON_EMAILS.p1.toLowerCase()) return 'p1';
+      return null;
+    }
 
     if (isSupabaseConfigured) {
       try {
@@ -142,6 +159,16 @@
         priority: Number(book.priority) || 0,
         rating: Number(book.rating) || 0,
         review: book.review || '',
+        rating_p1: Number(book.ratingP1) || 0,
+        rating_p2: Number(book.ratingP2) || 0,
+        review_p1: book.reviewP1 || '',
+        review_p2: book.reviewP2 || '',
+        current_page_p1: Number(book.currentPageP1) || 0,
+        current_page_p2: Number(book.currentPageP2) || 0,
+        reading_p1: Boolean(book.readingP1),
+        reading_p2: Boolean(book.readingP2),
+        finished_p1: Boolean(book.finishedP1),
+        finished_p2: Boolean(book.finishedP2),
         updated_at: new Date().toISOString()
       };
     }
@@ -163,7 +190,17 @@
         status: row.status,
         priority: row.priority,
         rating: row.rating,
-        review: row.review
+        review: row.review,
+        ratingP1: row.rating_p1,
+        ratingP2: row.rating_p2,
+        reviewP1: row.review_p1,
+        reviewP2: row.review_p2,
+        currentPageP1: row.current_page_p1,
+        currentPageP2: row.current_page_p2,
+        readingP1: row.reading_p1,
+        readingP2: row.reading_p2,
+        finishedP1: row.finished_p1,
+        finishedP2: row.finished_p2
       });
     }
 
@@ -298,9 +335,9 @@
 
     let state = {
       books: [],
-      names: { p1: 'Yo', p2: 'Mi pareja' },
+      names: { p1: 'Paulichurri', p2: 'Danichurri' },
       darkMode: localStorage.getItem(STORAGE_KEY_THEME) === 'dark',
-      activeTab: 'fichas', // 'fichas' | 'prioridad' | 'comprado' | 'leidos' | 'estanteria'
+      activeTab: 'progreso', // fichas | prioridad | comprado | progreso | leidos | resenas | estanteria
       searchQuery: '',
       filterBy: 'all', // 'all' | 'p1' | 'p2'
       filterSaga: 'all', // 'all' | nombre de saga
@@ -311,6 +348,9 @@
       editingBook: null,
       selectedBook: null,
       reviewModalBook: null,
+      progressModalBook: null,
+      progressPerson: 'p1',
+      currentPerson: 'p1', // En producción vendrá de la cuenta con la que entres
       shelfInspectBook: null,
       shelfFlipped: false,
       showSettingsModal: false,
@@ -397,6 +437,8 @@
 
     async function loadCloudData() {
       if (!sb || !currentUser) return;
+      const detectedPerson = personFromEmail(currentUser.email);
+      if (detectedPerson) state.currentPerson = detectedPerson;
       const [booksRes, configRes] = await Promise.all([
         sb.from('books').select('*').eq('user_id', currentUser.id).order('priority', { ascending: true }),
         sb.from('library_config').select('*').eq('user_id', currentUser.id).maybeSingle()
@@ -465,7 +507,17 @@
         publisher: b.publisher || '',
         pubDate: b.pubDate || '',
         rating: b.rating || 0,
-        review: b.review || ''
+        review: b.review || '',
+        ratingP1: Number(b.ratingP1 ?? (b.addedBy !== 'p2' ? b.rating : 0)) || 0,
+        ratingP2: Number(b.ratingP2 ?? (b.addedBy === 'p2' ? b.rating : 0)) || 0,
+        reviewP1: b.reviewP1 ?? (b.addedBy !== 'p2' ? (b.review || '') : ''),
+        reviewP2: b.reviewP2 ?? (b.addedBy === 'p2' ? (b.review || '') : ''),
+        currentPageP1: Math.max(0, Number(b.currentPageP1) || 0),
+        currentPageP2: Math.max(0, Number(b.currentPageP2) || 0),
+        readingP1: Boolean(b.readingP1),
+        readingP2: Boolean(b.readingP2),
+        finishedP1: Boolean(b.finishedP1),
+        finishedP2: Boolean(b.finishedP2)
       };
     }
 
@@ -553,6 +605,8 @@
               addedBy: 'p2',
               status: 'comprado',
               priority: 2,
+              readingP2: true,
+              currentPageP2: 184,
               rating: 0,
               review: ''
             },
@@ -572,8 +626,20 @@
               status: 'leido',
               priority: 3,
               rating: 5,
-              review: 'Nos encantó a los dos. Una ambientación mitológica preciosa y súper adictiva.'
-            }
+              review: 'Nos encantó a los dos.',
+              ratingP1: 5, ratingP2: 4,
+              reviewP1: 'Una ambientación mitológica preciosa y súper adictiva. Circe se me quedó dentro.',
+              reviewP2: 'Me gustó mucho el mundo y cómo crece ella, aunque el ritmo del medio se me hizo algo lento.'
+            },
+            { id:'demo-5', title:'Los Simpson y la filosofía', author:'William Irwin', saga:'', publisher:'Blackie Books', pubDate:'2023', coverUrl:'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80', synopsis:'Springfield como excusa para pensar.', buyUrl:'', price:19.90, pages:320, addedBy:'p1', status:'comprado', priority:4, rating:0, review:'', readingP1:true, currentPageP1:68 },
+            { id:'demo-6', title:'La psicología del dinero', author:'Morgan Housel', saga:'', publisher:'Booket', pubDate:'2023', coverUrl:'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=600&q=80', synopsis:'Cómo piensan los ricos.', buyUrl:'', price:11.35, pages:320, addedBy:'p2', status:'comprado', priority:5, rating:0, review:'', readingP2:true, currentPageP2:121 },
+            { id:'demo-7', title:'Malditos', author:'Black Mango', saga:'', publisher:'Ediciones B', pubDate:'2025', coverUrl:'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=600&q=80', synopsis:'Historias reales de quienes lo desafiaron todo.', buyUrl:'', price:20.81, pages:368, addedBy:'p1', status:'leido', priority:6, rating:0, review:'', ratingP1:0, ratingP2:0, reviewP1:'', reviewP2:'' },
+            { id:'demo-8', title:'Novia', author:'Ali Hazelwood', saga:'', publisher:'Faeris', pubDate:'2024', coverUrl:'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=600&q=80', synopsis:'', buyUrl:'', price:18.95, pages:432, addedBy:'p1', status:'leido', priority:7, rating:4, review:'', ratingP1:4, ratingP2:0, reviewP1:'Me lo pasé genial y se lee volando.', reviewP2:'' },
+            { id:'demo-9', title:'Alfa', author:'Ali Hazelwood', saga:'', publisher:'Faeris', pubDate:'2025', coverUrl:'https://images.unsplash.com/photo-1476275466078-4007374efbbe?auto=format&fit=crop&w=600&q=80', synopsis:'', buyUrl:'', price:18.95, pages:480, addedBy:'p1', status:'comprado', priority:8, rating:0, review:'' },
+            { id:'demo-10', title:'Todos deberíamos ser feministas', author:'Chimamanda Ngozi Adichie', saga:'', publisher:'Random House', pubDate:'2015', coverUrl:'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=600&q=80', synopsis:'', buyUrl:'', price:9.41, pages:64, addedBy:'p1', status:'comprado', priority:9, rating:0, review:'' },
+            { id:'demo-11', title:'Juego de tronos y la filosofía', author:'William Irwin y Henry Jacoby', saga:'', publisher:'Roca Bolsillo', pubDate:'2022', coverUrl:'https://images.unsplash.com/photo-1461360370896-922624d12aa1?auto=format&fit=crop&w=600&q=80', synopsis:'', buyUrl:'', price:10.40, pages:320, addedBy:'p2', status:'comprado', priority:10, rating:0, review:'' },
+            { id:'demo-12', title:'Fahrenheit 451', author:'Ray Bradbury', saga:'', publisher:'Minotauro', pubDate:'2026', coverUrl:'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=600&q=80', synopsis:'', buyUrl:'', price:9.45, pages:272, addedBy:'p1', status:'pendiente', priority:11, rating:0, review:'' }
+
           ];
           saveLocal();
         }
@@ -624,14 +690,24 @@
         base = state.books.filter(b => b.status === 'pendiente');
       } else if (tab === 'comprado') {
         base = state.books.filter(b => b.status === 'comprado');
-      } else if (tab === 'leidos') {
+      } else if (tab === 'progreso') {
+        base = state.books.filter(b => b.readingP1 || b.readingP2);
+      } else if (tab === 'leidos' || tab === 'resenas') {
         base = state.books.filter(b => b.status === 'leido');
       } else if (tab === 'estanteria') {
         base = state.books.filter(b => b.status === 'comprado' || b.status === 'leido');
       }
 
       const filtered = base.filter(b => {
-        if (state.filterBy !== 'all' && b.addedBy !== state.filterBy) return false;
+        if (state.filterBy !== 'all') {
+          if (tab === 'progreso') {
+            if (state.filterBy === 'p1' && !b.readingP1) return false;
+            if (state.filterBy === 'p2' && !b.readingP2) return false;
+          } else if (tab === 'resenas') {
+            if (state.filterBy === 'p1' && !(b.ratingP1 || b.reviewP1)) return false;
+            if (state.filterBy === 'p2' && !(b.ratingP2 || b.reviewP2)) return false;
+          } else if (b.addedBy !== state.filterBy) return false;
+        }
         if (state.filterSaga !== 'all') {
           if (state.filterSaga === '__none__' && b.saga) return false;
           if (state.filterSaga !== '__none__' && b.saga !== state.filterSaga) return false;
@@ -647,6 +723,10 @@
 
       if (tab === 'prioridad') {
         return filtered.sort((a, b) => (a.priority ?? 999) - (b.priority ?? 999));
+      }
+      if (tab === 'leidos' || tab === 'resenas') {
+        const reviewComplete = (b) => Boolean((b.ratingP1 || b.reviewP1) && (b.ratingP2 || b.reviewP2));
+        return filtered.sort((a, b) => Number(reviewComplete(a)) - Number(reviewComplete(b)));
       }
       return sortBooks(filtered);
     }
@@ -705,17 +785,79 @@
       e.preventDefault();
       if (!state.reviewModalBook) return;
       const fd = new FormData(e.target);
-      const rating = parseInt(fd.get('rating'), 10) || 5;
-      const review = fd.get('review').trim();
-
       const idx = state.books.findIndex(b => b.id === state.reviewModalBook.id);
       if (idx !== -1) {
         state.books[idx].status = 'leido';
-        state.books[idx].rating = rating;
-        state.books[idx].review = review;
+        state.books[idx].ratingP1 = parseInt(fd.get('ratingP1'),10) || 0;
+        state.books[idx].ratingP2 = parseInt(fd.get('ratingP2'),10) || 0;
+        state.books[idx].reviewP1 = String(fd.get('reviewP1') || '').trim();
+        state.books[idx].reviewP2 = String(fd.get('reviewP2') || '').trim();
+        state.books[idx].rating = state.books[idx].ratingP1 || state.books[idx].ratingP2 || 0;
+        state.books[idx].review = state.books[idx].reviewP1 || state.books[idx].reviewP2 || '';
+        state.books[idx].readingP1 = false;
+        state.books[idx].readingP2 = false;
         state.reviewModalBook = null;
         syncSaveBook(state.books[idx]);
       }
+    }
+
+    function progressPercent(book, person) {
+      const total = Number(book.pages) || 0;
+      const current = Number(person === 'p2' ? book.currentPageP2 : book.currentPageP1) || 0;
+      if (!total) return 0;
+      return Math.max(0, Math.min(100, Math.round((current / total) * 100)));
+    }
+    function progressColor(pct) { return pct >= 50 ? '#22C55E' : '#FACC15'; }
+    function finishReading(id) {
+      const idx = state.books.findIndex(b => b.id === id);
+      if (idx === -1) return;
+      const person = state.currentPerson;
+      const total = Number(state.books[idx].pages) || 0;
+      if (person === 'p2') { state.books[idx].readingP2=false; state.books[idx].finishedP2=true; if(total) state.books[idx].currentPageP2=total; }
+      else { state.books[idx].readingP1=false; state.books[idx].finishedP1=true; if(total) state.books[idx].currentPageP1=total; }
+      state.books[idx].status = 'leido';
+      state.progressModalBook = null;
+      state.reviewModalBook = { ...state.books[idx] };
+      saveLocal();
+      render();
+    }
+    function openProgressModal(id, person=state.currentPerson) {
+      const book = state.books.find(b => b.id === id);
+      if (!book) return;
+      state.progressModalBook = { ...book };
+      state.progressPerson = person;
+      render();
+    }
+    function handleProgressSubmit(e) {
+      e.preventDefault();
+      if (!state.progressModalBook) return;
+      const fd = new FormData(e.target);
+      const idx = state.books.findIndex(b => b.id === state.progressModalBook.id);
+      if (idx === -1) return;
+      const total = Number(state.books[idx].pages) || 0;
+      const value = Math.max(0, parseInt(fd.get('currentPage'),10) || 0);
+      const clamped = total ? Math.min(value,total) : value;
+      if (state.currentPerson === 'p2') { state.books[idx].currentPageP2 = clamped; state.books[idx].readingP2 = true; }
+      else { state.books[idx].currentPageP1 = clamped; state.books[idx].readingP1 = true; }
+      if (state.books[idx].status === 'pendiente') state.books[idx].status = 'comprado';
+      state.progressModalBook = null;
+      syncSaveBook(state.books[idx]);
+    }
+    function addProgressPages(id, person, amount) {
+      const idx = state.books.findIndex(b => b.id === id);
+      if (idx === -1) return;
+      const key = person === 'p2' ? 'currentPageP2' : 'currentPageP1';
+      const total = Number(state.books[idx].pages) || 0;
+      state.books[idx][key] = Math.max(0, (Number(state.books[idx][key])||0) + amount);
+      if (total) state.books[idx][key] = Math.min(total, state.books[idx][key]);
+      syncSaveBook(state.books[idx]);
+    }
+    function startReading(id, person) {
+      const idx = state.books.findIndex(b => b.id === id);
+      if (idx === -1) return;
+      if (person === 'p2') state.books[idx].readingP2 = true; else state.books[idx].readingP1 = true;
+      state.activeTab = 'progreso';
+      syncSaveBook(state.books[idx]);
     }
 
     function movePriority(id, direction) {
@@ -898,7 +1040,7 @@
         <div class="min-h-screen flex items-center justify-center p-4">
           <div class="w-full max-w-md bg-white dark:bg-[#221F1C] border border-[#E6DFD3] dark:border-[#36312B] rounded-3xl p-8 shadow-xl">
             <div class="flex flex-col items-center text-center mb-6">
-              ${renderBrandLogo('w-14 h-14 mb-3')}
+              ${renderBrandLogo('w-24 h-24 mb-3')}
               <h1 class="font-serif-title text-2xl font-bold">PanchyBiblio</h1>
               <p class="text-xs text-[#7A7267] dark:text-[#A39B8F] mt-1">
                 ${authMode === 'login' ? 'Inicia sesión para acceder a vuestros libros en la nube.' : 'Crea vuestra cuenta para sincronizar la biblioteca.'}
@@ -911,13 +1053,19 @@
             <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
               <div>
                 <label class="block text-xs font-semibold mb-1">Correo electrónico</label>
-                <input name="email" type="email" required placeholder="vosotros@correo.com"
+                <input name="email" type="email" required placeholder="vosotros@correo.com" value="${escapeHtml(authEmailValue)}" oninput="authEmailValue = this.value"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-[#FAF7F2] dark:bg-[#171513] text-sm" />
               </div>
               <div>
                 <label class="block text-xs font-semibold mb-1">Contraseña</label>
-                <input name="password" type="password" required minlength="6" placeholder="Mínimo 6 caracteres"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-[#FAF7F2] dark:bg-[#171513] text-sm" />
+                <div class="relative">
+                  <input name="password" type="${showPassword ? 'text' : 'password'}" required minlength="6" placeholder="Mínimo 6 caracteres" value="${escapeHtml(authPasswordValue)}" oninput="authPasswordValue = this.value"
+                    class="w-full px-3.5 py-2.5 pr-11 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-[#FAF7F2] dark:bg-[#171513] text-sm" />
+                  <button type="button" onclick="showPassword = !showPassword; render()" title="${showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#8E8579] hover:text-[#8C4A32] hover:bg-[#EFE9DE] dark:hover:bg-[#2E2A25] transition">
+                    <i data-lucide="${showPassword ? 'eye' : 'eye-off'}" class="w-4.5 h-4.5 w-[18px] h-[18px]"></i>
+                  </button>
+                </div>
               </div>
               <button type="submit" ${authLoading ? 'disabled' : ''}
                 class="w-full py-2.5 rounded-xl bg-[#8C4A32] hover:bg-[#733B27] text-white font-medium text-sm transition disabled:opacity-60">
@@ -951,6 +1099,7 @@
       const boughtBooks = state.books.filter(b => b.status === 'comprado');
       const readBooks = state.books.filter(b => b.status === 'leido');
       const shelfBooks = state.books.filter(b => b.status === 'comprado' || b.status === 'leido');
+      const readingBooks = state.books.filter(b => b.readingP1 || b.readingP2);
 
       const totalPrice = pendingBooks.reduce((sum, b) => sum + (Number(b.price) || 0), 0);
       const totalPages = pendingBooks.reduce((sum, b) => sum + (Number(b.pages) || 0), 0);
@@ -963,7 +1112,9 @@
         { id: 'fichas', label: 'Fichas', count: pendingBooks.length, icon: 'layout-list' },
         { id: 'prioridad', label: 'Prioridad', count: null, icon: 'arrow-up-down' },
         { id: 'comprado', label: 'Comprado', count: boughtBooks.length, icon: 'shopping-bag' },
+        { id: 'progreso', label: 'Progreso', count: readingBooks.length, icon: 'book-open' },
         { id: 'leidos', label: 'Leídos', count: readBooks.length, icon: 'book-check' },
+        { id: 'resenas', label: 'Reseñas', count: readBooks.length, icon: 'messages-square' },
         { id: 'estanteria', label: 'Estantería', count: shelfBooks.length, icon: 'library' }
       ];
 
@@ -1062,22 +1213,7 @@
                   <option value="p2" ${state.filterBy === 'p2' ? 'selected' : ''}>De ${escapeHtml(state.names.p2)}</option>
                 </select>
 
-                ${sagas.length > 0 ? `
-                  <select onchange="state.filterSaga = this.value; render()" title="Filtrar por carpeta / saga"
-                    class="px-3 py-1.5 text-sm rounded-xl border border-[#E6DFD3] dark:border-[#2E2A25] bg-white dark:bg-[#221F1C] focus:outline-none max-w-[180px]">
-                    <option value="all" ${state.filterSaga === 'all' ? 'selected' : ''}>Todas las sagas</option>
-                    <option value="__none__" ${state.filterSaga === '__none__' ? 'selected' : ''}>Libros sueltos</option>
-                    ${sagas.map(s => `<option value="${escapeHtml(s)}" ${state.filterSaga === s ? 'selected' : ''}>📁 ${escapeHtml(s)}</option>`).join('')}
-                  </select>
-                ` : ''}
 
-                ${state.activeTab === 'fichas' || state.activeTab === 'comprado' || state.activeTab === 'leidos' ? `
-                  <button onclick="state.groupBySaga = !state.groupBySaga; render()"
-                    class="px-3 py-1.5 text-sm rounded-xl border transition flex items-center gap-1.5 ${state.groupBySaga ? 'bg-[#8C4A32] text-white border-[#8C4A32]' : 'border-[#E6DFD3] dark:border-[#2E2A25] bg-white dark:bg-[#221F1C] hover:bg-[#F3EDE2] dark:hover:bg-[#2C2824]'}">
-                    <i data-lucide="folder-kanban" class="w-4 h-4"></i>
-                    <span>Carpetas de sagas</span>
-                  </button>
-                ` : ''}
               </div>
             ` : ''}
           </div>
@@ -1121,6 +1257,12 @@
 
           ${state.activeTab === 'estanteria'
             ? renderBookshelfView(filtered)
+            : state.activeTab === 'progreso'
+              ? renderProgressView(filtered)
+              : state.activeTab === 'leidos'
+                ? renderReadView(filtered)
+                : state.activeTab === 'resenas'
+                  ? renderReviewsView(filtered.filter(b => (b.ratingP1||b.reviewP1) || (b.ratingP2||b.reviewP2)))
             : filtered.length === 0
               ? renderEmptyState()
               : state.activeTab === 'prioridad'
@@ -1134,6 +1276,7 @@
         ${state.showFormModal ? renderFormModal() : ''}
         ${state.selectedBook ? renderDetailModal(state.selectedBook) : ''}
         ${state.reviewModalBook ? renderReviewModal(state.reviewModalBook) : ''}
+        ${state.progressModalBook ? renderProgressModal(state.progressModalBook) : ''}
         ${state.shelfInspectBook ? renderShelfInspectModal(state.shelfInspectBook) : ''}
         ${state.showSettingsModal ? renderSettingsModal() : ''}
         ${state.showSyncModal ? renderSyncModal() : ''}
@@ -1146,7 +1289,9 @@
         fichas: { title: 'No hay fichas pendientes', sub: 'Añadid vuestra próxima lectura deseada para empezar.' },
         prioridad: { title: 'Sin libros para ordenar', sub: 'Añadid libros a vuestras fichas para organizar su prioridad.' },
         comprado: { title: 'Aún no hay libros en Comprado', sub: 'Cuando compréis un libro de vuestras fichas, aparecerá aquí.' },
-        leidos: { title: 'Todavía no hay libros en Leídos', sub: 'Cuando terminéis un libro comprado, pasadlo aquí para puntuarlo y dejar vuestra reseña.' }
+        leidos: { title: 'Todavía no hay libros en Leídos', sub: 'Cuando terminéis un libro comprado, pasadlo aquí para puntuarlo y dejar vuestra reseña.' },
+        progreso: { title: 'Nadie está leyendo ahora mismo', sub: 'Marcad un libro comprado como «Empezar a leer» y aparecerá aquí con su barra.' },
+        resenas: { title: 'Aún no hay reseñas para comparar', sub: 'Cuando terminéis un libro, vuestras dos opiniones aparecerán lado a lado.' }
       };
       const m = msgs[state.activeTab] || msgs.fichas;
       return `
@@ -1407,37 +1552,325 @@
       `;
     }
 
+
+    function renderProgressBar(book, person) {
+      const pct = progressPercent(book, person);
+      const current = Number(person === 'p2' ? book.currentPageP2 : book.currentPageP1) || 0;
+      const total = Number(book.pages) || 0;
+      const reading = person === 'p2' ? book.readingP2 : book.readingP1;
+      const finished = person === 'p2' ? book.finishedP2 : book.finishedP1;
+      if (!reading && !finished && current === 0) {
+        return `<p class="text-sm text-[#8E8579] mt-1">No está leyendo este libro.</p>`;
+      }
+      return `
+        <div class="mt-2">
+          <div class="flex items-center justify-between text-xs font-semibold mb-1">
+            <span>${pct}% leído</span><span>pág. ${current}${total ? ` de ${total}` : ''}</span>
+          </div>
+          <div class="h-2.5 rounded-full overflow-hidden bg-black/10 dark:bg-white/10" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill h-full rounded-full" style="width:${pct}%;background-color:${progressColor(pct)}"></div>
+          </div>
+          ${total ? `<p class="text-[11px] text-[#7A7267] dark:text-[#A39B8F] mt-1">${finished || pct>=100 ? 'Terminado 🎉' : `Le quedan ${Math.max(0,total-current)} páginas`}</p>` : ''}
+        </div>`;
+    }
+
+    function renderProgressView(allBooks) {
+      const me = state.currentPerson;
+      const partner = me === 'p2' ? 'p1' : 'p2';
+      // Todos los libros comprados salen directamente, sin filtrar ni "empezar" nada.
+      const books = state.books.filter(b => b.status === 'comprado' || b.readingP1 || b.readingP2);
+      return `
+        <section class="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-serif-title text-2xl font-bold">📖 Progreso</h2>
+            <p class="text-xs text-[#7A7267] dark:text-[#A39B8F] mt-0.5">Todos vuestros libros comprados. Pulsa una portada para decir por qué página vas y ver cómo va ${escapeHtml(state.names[partner])}.</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-[#7A7267]">Entras como</span>
+            ${['p1','p2'].map(person=>`<button onclick="state.currentPerson='${person}';render()" class="px-3 py-1.5 rounded-full font-semibold border ${me===person?'bg-[#8C4A32] text-white border-[#8C4A32]':'bg-white dark:bg-[#221F1C] border-[#E6DFD3]'}">${escapeHtml(state.names[person])}</button>`).join('')}
+          </div>
+        </section>
+        ${books.length === 0 ? `<div class="text-center py-16 bg-white/60 dark:bg-[#221F1C]/60 rounded-3xl border border-dashed border-[#D8CFC0]"><p class="font-serif-title text-lg font-semibold">Todavía no tenéis libros comprados</p></div>` : `
+        <section class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
+          ${books.map(book => {
+            const pct = progressPercent(book, me);
+            return `
+            <article class="group bg-white dark:bg-[#221F1C] rounded-2xl border border-[#E6DFD3] dark:border-[#2E2A25] p-2.5 shadow-sm hover:shadow-md transition">
+              <button onclick="openProgressModal('${book.id}')" class="relative block w-full aspect-[2/3] rounded-xl overflow-hidden bg-[#EFE9DE] text-left" title="Actualizar tu progreso en ${escapeHtml(book.title)}">
+                ${book.coverUrl ? `<img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />` : `<span class="w-full h-full flex items-center justify-center text-xs p-3 text-center">${escapeHtml(book.title)}</span>`}
+                <span class="absolute inset-x-0 bottom-0">
+                  <span class="flex justify-end px-2 pb-1.5"><span class="px-2 py-0.5 rounded-md bg-black/75 text-white text-xs font-bold">${pct}%</span></span>
+                  <span class="block h-2 bg-black/45"><span class="progress-fill block h-full" style="width:${pct}%;background-color:${progressColor(pct)}"></span></span>
+                </span>
+              </button>
+              <h3 class="font-semibold text-sm truncate mt-2.5" title="${escapeHtml(book.title)}">${escapeHtml(book.title)}</h3>
+              <p class="text-[11px] text-[#7A7267] dark:text-[#A39B8F] truncate">${escapeHtml(book.author || '')}</p>
+            </article>`;
+          }).join('')}
+        </section>`}`;
+    }
+
+    function renderPersonReview(book, person) {
+      const isP2 = person === 'p2';
+      const name = isP2 ? state.names.p2 : state.names.p1;
+      const rating = isP2 ? book.ratingP2 : book.ratingP1;
+      const review = isP2 ? book.reviewP2 : book.reviewP1;
+      return `
+        <div class="rounded-2xl p-4 ${isP2 ? 'bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-100 dark:border-emerald-900/40' : 'bg-rose-50 dark:bg-rose-950/25 border border-rose-100 dark:border-rose-900/40'}">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <strong class="text-sm">${isP2 ? '💚' : '🩷'} ${escapeHtml(name)}</strong>
+            ${rating ? renderStars(rating) : '<span class="text-[11px] text-[#8E8579]">Sin puntuar</span>'}
+          </div>
+          <p class="text-sm leading-relaxed">${review ? `“${escapeHtml(review)}”` : '<span class="text-[#8E8579]">Todavía no ha dejado reseña.</span>'}</p>
+        </div>`;
+    }
+
+    function reviewStatus(book) {
+      const missing = [];
+      if (!(book.ratingP1 || book.reviewP1)) missing.push(state.names.p1);
+      if (!(book.ratingP2 || book.reviewP2)) missing.push(state.names.p2);
+      return { complete: missing.length === 0, missing };
+    }
+
+    function renderReadView(books) {
+      if (!books.length) return renderEmptyState();
+      const pending = books.filter(b => !reviewStatus(b).complete);
+      const complete = books.filter(b => reviewStatus(b).complete);
+      const card = (book) => {
+        const { complete: isComplete, missing } = reviewStatus(book);
+        return `
+        <article class="${isComplete ? 'bg-[#FFFDF8] dark-card-rich border border-[#E5DCCB]' : 'bg-amber-50/80 dark:bg-amber-950/20 border-2 border-dashed border-amber-400/80'} rounded-3xl p-4 sm:p-5 shadow-sm grid grid-cols-[110px_1fr] md:grid-cols-[150px_1fr] gap-4 sm:gap-6">
+          <div>
+            <div class="aspect-[2/3] rounded-2xl overflow-hidden bg-[#EFE9DE] shadow">
+              ${book.coverUrl ? `<img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)}" class="w-full h-full object-cover" />` : '<div class="h-full flex items-center justify-center text-xs p-2 text-center">Sin portada</div>'}
+            </div>
+            <div class="mt-2 space-y-1 text-[11px]">
+              <div class="flex items-center justify-between gap-1"><span>🩷 ${escapeHtml(state.names.p1)}</span>${book.ratingP1 ? renderStars(book.ratingP1) : '<span>—</span>'}</div>
+              <div class="flex items-center justify-between gap-1"><span>💚 ${escapeHtml(state.names.p2)}</span>${book.ratingP2 ? renderStars(book.ratingP2) : '<span>—</span>'}</div>
+            </div>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div><h3 class="font-serif-title text-xl font-bold leading-tight">${escapeHtml(book.title)}</h3><p class="text-xs text-[#7A7267]">${escapeHtml(book.author||'')}</p></div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${isComplete?'bg-violet-100 text-violet-800':'bg-amber-400 text-amber-950 shadow-sm'}">${isComplete?'Reseña completa':'⏳ Falta la reseña de '+missing.join(' y ')}</span>
+            </div>
+            <div class="grid md:grid-cols-2 gap-3 mt-4">
+              ${renderPersonReview(book,'p1')}
+              ${renderPersonReview(book,'p2')}
+            </div>
+            <button onclick="state.reviewModalBook = state.books.find(b => b.id === '${book.id}'); render()" class="mt-4 px-3.5 py-2 rounded-xl ${isComplete?'border text-xs font-semibold':'bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm'}">${isComplete?'Editar vuestras reseñas':'Completar reseña'}</button>
+          </div>
+        </article>`;
+      };
+      return `
+        <section class="mb-6">
+          <h2 class="font-serif-title text-2xl font-bold">✅ Leídos</h2>
+          <p class="text-sm text-[#7A7267] dark:text-[#B8A58F] mt-1">${pending.length ? `<strong class="text-amber-700 dark:text-amber-300">${pending.length} ${pending.length===1?'libro tiene':'libros tienen'} la reseña pendiente</strong>.` : 'Todas las reseñas están completas. 🎉'}</p>
+        </section>
+        ${pending.length ? `<h3 class="font-serif-title text-lg font-bold text-amber-800 dark:text-amber-200 mb-3">⏳ Reseñas pendientes</h3><section class="space-y-5 mb-8">${pending.map(card).join('')}</section>` : ''}
+        ${complete.length ? `<h3 class="font-serif-title text-lg font-bold mb-3">✅ Reseñas completas</h3><section class="space-y-5">${complete.map(card).join('')}</section>` : ''}`;
+    }
+
+    function renderReviewsView(books) {
+      // Muro de publicación: solo reseñas ya hechas por los dos.
+      return `
+        <section class="mb-6">
+          <h2 class="font-serif-title text-2xl font-bold">💬 Reseñas</h2>
+          <p class="text-sm text-[#7A7267] dark:text-[#B8A58F] mt-1">Vuestro muro de reseñas publicadas: aparece en cuanto uno de los dos deja su reseña.</p>
+        </section>
+        ${books.length === 0 ? `<div class="text-center py-16 bg-white/60 dark:bg-[#221F1C]/60 rounded-3xl border border-dashed border-[#D8CFC0]"><p class="font-serif-title text-lg font-semibold">Todavía no hay reseñas publicadas</p><p class="text-sm text-[#7A7267] mt-1">Cuando uno de los dos valore un libro en Leídos, aparecerá aquí.</p></div>` : `
+        <section class="grid md:grid-cols-2 gap-5">
+        ${books.map(book => {
+          const diff = Math.abs((book.ratingP1||0)-(book.ratingP2||0));
+          return `
+          <article class="bg-[#FFFDF8] dark-card-rich border border-[#E5DCCB] rounded-3xl overflow-hidden shadow-sm">
+            <div class="flex gap-4 p-4 pb-0">
+              <div class="w-20 shrink-0">
+                <div class="aspect-[2/3] rounded-xl overflow-hidden bg-[#EFE9DE] shadow">
+                  ${book.coverUrl ? `<img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)}" class="w-full h-full object-cover" />` : ''}
+                </div>
+                <div class="mt-1.5 space-y-0.5 text-[10px]">
+                  <div class="flex items-center justify-between"><span>🩷</span>${renderStars(book.ratingP1)}</div>
+                  <div class="flex items-center justify-between"><span>💚</span>${renderStars(book.ratingP2)}</div>
+                </div>
+              </div>
+              <div class="min-w-0">
+                <h3 class="font-serif-title text-lg font-bold leading-tight">${escapeHtml(book.title)}</h3>
+                <p class="text-xs text-[#7A7267]">${escapeHtml(book.author||'')}</p>
+                ${book.ratingP1 && book.ratingP2 ? `<p class="text-[11px] mt-2 px-2 py-0.5 inline-block rounded-full bg-violet-100 text-violet-800 font-semibold">${diff===0?'Coincidís en la puntuación ✨':`Os separan ${diff} ${diff===1?'estrella':'estrellas'} 👀`}</p>` : ''}
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3 p-4">
+              ${renderPersonReview(book,'p1')}
+              ${renderPersonReview(book,'p2')}
+            </div>
+          </article>`;
+        }).join('')}
+        </section>`}`;
+    }
+
+    function renderProgressModal(book) {
+      const me = state.currentPerson;
+      const partner = me === 'p2' ? 'p1' : 'p2';
+      const myCurrent = Number(me === 'p2' ? book.currentPageP2 : book.currentPageP1) || 0;
+      const partnerCurrent = Number(partner === 'p2' ? book.currentPageP2 : book.currentPageP1) || 0;
+      const total = Number(book.pages) || 0;
+      return `
+      <div class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this){state.progressModalBook=null;render()}">
+        <div class="bg-[#FAF7F2] dark:bg-[#221F1C] w-full max-w-lg rounded-3xl p-5 sm:p-6 shadow-2xl my-8">
+          <div class="flex gap-4">
+            <div class="w-20 sm:w-24 shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-[#EFE9DE] shadow">
+              ${book.coverUrl ? `<img src="${escapeHtml(book.coverUrl)}" alt="${escapeHtml(book.title)}" class="w-full h-full object-cover" />` : ''}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex justify-between gap-2">
+                <h3 class="font-serif-title text-xl font-bold leading-tight">${escapeHtml(book.title)}</h3>
+                <button onclick="state.progressModalBook=null;render()" class="p-1 shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
+              </div>
+              <p class="text-xs text-[#7A7267] mt-1">${escapeHtml(book.author || '')}${total ? ` · ${total} páginas en total` : ''}</p>
+            </div>
+          </div>
+
+          <form onsubmit="handleProgressSubmit(event)" class="mt-5 space-y-4">
+            <section class="rounded-2xl border p-4 ${me==='p2'?'bg-emerald-50 dark:bg-emerald-950/25 border-emerald-100':'bg-rose-50 dark:bg-rose-950/25 border-rose-100'}">
+              <h4 class="font-semibold text-sm">${me==='p2'?'💚':'🩷'} Tú, ${escapeHtml(state.names[me])}</h4>
+              <label class="block text-sm mt-3 mb-1.5">¿Cuántas páginas llevas?</label>
+              <div class="flex items-center gap-2">
+                <input name="currentPage" type="number" min="0" ${total?`max="${total}"`:''} value="${myCurrent}" autofocus class="w-28 px-3 py-2 rounded-xl border bg-white dark:bg-[#171513] text-base" />
+                ${total ? `<span class="text-sm text-[#7A7267]">de ${total}</span>` : ''}
+              </div>
+              ${renderProgressBar(book, me)}
+            </section>
+
+            <section class="rounded-2xl border p-4 ${partner==='p2'?'bg-emerald-50 dark:bg-emerald-950/25 border-emerald-100':'bg-rose-50 dark:bg-rose-950/25 border-rose-100'}">
+              <h4 class="font-semibold text-sm">${partner==='p2'?'💚':'🩷'} ${escapeHtml(state.names[partner])}</h4>
+              ${renderProgressBar(book, partner)}
+            </section>
+
+            <div class="flex flex-wrap justify-between gap-2 pt-1">
+              <button type="button" onclick="finishReading('${book.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">✓ Terminado</button>
+              <div class="flex gap-2">
+                <button type="button" onclick="state.progressModalBook=null;render()" class="px-4 py-2 text-sm">Cancelar</button>
+                <button class="px-5 py-2 rounded-xl bg-[#8C4A32] text-white text-sm font-medium">Guardar</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>`;
+    }
+
     function renderBookshelfView(books) {
       if (books.length === 0) {
         return `
           <div class="text-center py-20 bg-[#FFFDF8]/80 dark:bg-[#221F1C]/60 rounded-3xl border border-dashed border-[#C99D5B]/50 dark:border-[#36312B]">
             <img src="logo.jpg" alt="PanchyBiblio" class="w-20 h-20 mx-auto rounded-full object-cover border-2 border-[#C99D5B]/50 mb-4 shadow-sm" />
-            <h3 class="font-serif-title text-xl font-semibold mb-1">Vuestra estantería está esperando su primer libro</h3>
-            <p class="text-sm text-[#7A7267] dark:text-[#A39B8F]">Cuando marquéis algún libro como «Ya comprado», aparecerá encuadernado aquí.</p>
-          </div>
-        `;
+            <h3 class="font-serif-title text-xl font-semibold mb-1">No hay libros con este filtro</h3>
+            <p class="text-sm text-[#7A7267] dark:text-[#A39B8F]">Prueba a ver todos los libros de la estantería.</p>
+            <button onclick="state.filterBy='all';render()" class="mt-4 px-4 py-2 rounded-xl bg-[#8C4A32] text-white text-sm">Ver todos los libros</button>
+          </div>`;
       }
 
-      const chunkSize = 8;
-      const shelves = [];
-      for (let i = 0; i < books.length; i += chunkSize) {
-        shelves.push(books.slice(i, i + chunkSize));
+      // Ancho útil aproximado de la balda según la pantalla.
+      const shelfWidth = Math.max(300, (window.innerWidth || 1100) - 150);
+      const uprightWidth = (book) => Math.max(34, Math.min(56, Math.round((Number(book.pages) || 320) / 11)));
+      // Un libro tumbado mide de largo lo mismo que de alto cuando está de pie,
+      // y de grosor lo mismo que su lomo de pie. Nada de miniaturas.
+      const bookHeight = (book) => 196 + ((String(book.title || '').length * 13) % 40);
+      const lyingWidth = (book) => bookHeight(book);
+
+      // Algunos libros van tumbados en pilas, en sitios distintos de la balda.
+      // Una sola pila tumbada por balda, sin abusar: la mayoría van de pie.
+      const items = [];
+      let i = 0;
+      let uprightSinceStack = 0;
+      let stackInShelf = false;
+      let usedEstimate = 0;
+      while (i < books.length) {
+        const canStack = !stackInShelf && uprightSinceStack >= 5 && books.length - i >= 4;
+        if (canStack) {
+          const stack = books.slice(i, i + 3);
+          const width = Math.max(...stack.map(lyingWidth));
+          items.push({ type: 'lying', books: stack, width });
+          usedEstimate += width + 8;
+          i += stack.length;
+          stackInShelf = true;
+          uprightSinceStack = 0;
+        } else {
+          const width = uprightWidth(books[i]);
+          items.push({ type: 'upright', books: [books[i]], width });
+          usedEstimate += width + 8;
+          i += 1;
+          uprightSinceStack += 1;
+        }
+        if (usedEstimate > shelfWidth) { usedEstimate = 0; stackInShelf = false; uprightSinceStack = 0; }
       }
+
+      // Empaquetar por ancho real: caben muchos más de 8 y no quedan huecos enormes.
+      const shelves = [];
+      let current = [], used = 0;
+      items.forEach(item => {
+        const needed = item.width + 8;
+        if (current.length && used + needed > shelfWidth) {
+          shelves.push(current);
+          current = []; used = 0;
+        }
+        current.push(item); used += needed;
+      });
+      if (current.length) shelves.push(current);
+
       const readCount = books.filter(b => b.status === 'leido').length;
+      let globalIdx = 0;
+
+      const renderUpright = (book) => {
+        const idx = globalIdx++;
+        const palette = SPINE_PALETTES[idx % SPINE_PALETTES.length];
+        const widthPx = uprightWidth(book);
+        const heightPx = bookHeight(book);
+        return `
+          <button onclick="state.shelfInspectBook = state.books.find(b => b.id === '${book.id}'); state.shelfFlipped = false; render()"
+            style="width:${widthPx}px;height:${heightPx}px;animation-delay:${idx * 45}ms"
+            title="${escapeHtml(book.title)} (${book.status === 'leido' ? 'Leído' : 'Comprado'})"
+            class="animate-book-in book-spine shrink-0 rounded-t-md bg-gradient-to-r ${palette.bg} ${palette.text} relative flex flex-col items-center justify-between py-2.5 px-0.5 cursor-pointer select-none border-t border-white/25">
+            ${book.status === 'leido' ? `<span class="absolute -top-1 right-1.5 w-2 h-6 ${palette.ribbon} rounded-b-sm shadow-sm" title="Leído"></span>` : ''}
+            <div class="w-full border-y ${palette.accent} py-0.5 flex justify-center"><span class="text-[9px] leading-none opacity-85">${book.status === 'leido' ? '♥' : '✦'}</span></div>
+            <div class="flex-1 flex items-center justify-center overflow-hidden my-1 w-full">
+              <span style="writing-mode:vertical-rl;transform:rotate(180deg)" class="font-serif-title text-[11px] sm:text-xs font-bold tracking-wide max-h-[140px] overflow-hidden whitespace-nowrap">${escapeHtml(book.title)}</span>
+            </div>
+            <div class="w-full border-y ${palette.accent} py-0.5 text-[8px] font-medium opacity-85 truncate text-center">${book.author ? escapeHtml(book.author.split(' ').pop()) : '·'}</div>
+          </button>`;
+      };
+
+      const renderLying = (stack) => {
+        // El más grande (más grueso y más largo) va abajo del todo, como en una pila de verdad.
+        const ordered = [...stack].sort((a,b) => (uprightWidth(b)-uprightWidth(a)) || (lyingWidth(b)-lyingWidth(a)));
+        return `
+        <div class="shrink-0 flex flex-col-reverse items-center justify-end gap-[3px] pb-0.5" style="width:${Math.max(...ordered.map(lyingWidth))}px">
+          ${ordered.map(book => {
+            const idx = globalIdx++;
+            const palette = SPINE_PALETTES[idx % SPINE_PALETTES.length];
+            const thickness = uprightWidth(book);
+            const widthPx = lyingWidth(book);
+            return `
+            <button onclick="state.shelfInspectBook = state.books.find(b => b.id === '${book.id}'); state.shelfFlipped = false; render()"
+              style="width:${widthPx}px;height:${thickness}px;animation-delay:${idx * 45}ms"
+              title="${escapeHtml(book.title)} (${book.status === 'leido' ? 'Leído' : 'Comprado'})"
+              class="animate-book-in book-spine shrink-0 rounded-[4px] bg-gradient-to-b ${palette.bg} ${palette.text} relative flex items-center justify-between gap-2 px-2.5 cursor-pointer select-none border-l border-white/25 overflow-hidden">
+              <span class="font-serif-title text-xs sm:text-[13px] font-bold truncate">${escapeHtml(book.title)}</span>
+              <span class="text-[9px] opacity-85 shrink-0">${book.status === 'leido' ? '♥' : '✦'}</span>
+            </button>`;
+          }).join('')}
+        </div>`;
+      };
 
       return `
-        <!-- Cabecera protagonista de la Estantería -->
-        <div class="mb-8 bg-gradient-to-r from-[#F6EFE2] via-[#FAF7F0] to-[#F3EBE0] dark:from-[#231E1A] dark:via-[#1E1A17] dark:to-[#231E1A] border border-[#DFC9A6] dark:border-[#382F26] rounded-3xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="mb-6 bg-gradient-to-r from-[#F6EFE2] via-[#FAF7F0] to-[#F3EBE0] dark:from-[#231E1A] dark:via-[#1E1A17] dark:to-[#231E1A] border border-[#DFC9A6] dark:border-[#382F26] rounded-3xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
           <div class="flex items-center gap-4">
             <img src="logo.jpg" alt="Logo D &amp; P · 19" class="w-16 h-16 rounded-2xl object-cover border-2 border-[#C99D5B]/60 shadow-sm shrink-0" />
             <div>
               <div class="flex items-center gap-2">
                 <h2 class="font-serif-title text-xl sm:text-2xl font-bold text-[#944E36] dark:text-[#E59B7E]">Vuestra Estantería</h2>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-widest uppercase bg-[#6F8261]/15 text-[#5A6B4D] dark:text-[#A4B894] border border-[#6F8261]/30">D &amp; P · 19</span>
               </div>
-              <p class="text-xs text-[#6E5E52] dark:text-[#A39B8F] mt-0.5">
-                Pulsa sobre cualquier lomo encuadernado para sacarlo, ver su portada en 3D y leer vuestra reseña.
-              </p>
+              <p class="text-xs text-[#6E5E52] dark:text-[#A39B8F] mt-0.5">Pulsa cualquier libro, de pie o tumbado, para sacarlo y ver su portada.</p>
             </div>
           </div>
           <div class="flex items-center gap-3 shrink-0">
@@ -1452,57 +1885,21 @@
           </div>
         </div>
 
-        <!-- Mueble de estantería con mayor protagonismo -->
-        <div class="space-y-12 py-2">
-          ${shelves.map((shelfBooks, shelfIdx) => `
-            <div class="relative rounded-3xl overflow-hidden shadow-lg border-x-[6px] border-t-[6px] border-[#784A26] dark:border-[#3E2715] bg-[#633B1D] dark:bg-[#2B1B0E]">
-              <!-- Fondo interior cálido pergamino/madera -->
-              <div class="bg-gradient-to-b from-[#EDE3D2] via-[#E5D7C1] to-[#D6C3A5] dark:from-[#211C17] dark:via-[#1B1713] dark:to-[#13100D] px-5 sm:px-10 pt-12 pb-0 flex items-end justify-center sm:justify-start gap-2 sm:gap-3 overflow-x-auto min-h-[290px] shadow-inner">
-                ${shelfBooks.map((book, idx) => {
-                  const globalIdx = shelfIdx * chunkSize + idx;
-                  const palette = SPINE_PALETTES[globalIdx % SPINE_PALETTES.length];
-                  const pages = Number(book.pages) || 320;
-                  const widthPx = Math.max(46, Math.min(74, Math.round(pages / 10)));
-                  const heightPx = 212 + ((globalIdx * 17) % 36);
-
-                  return `
-                    <button onclick="state.shelfInspectBook = state.books.find(b => b.id === '${book.id}'); state.shelfFlipped = false; render()"
-                      style="width: ${widthPx}px; height: ${heightPx}px; animation-delay: ${globalIdx * 70}ms;"
-                      title="${escapeHtml(book.title)} (${book.status === 'leido' ? 'Leído' : 'Comprado'})"
-                      class="animate-book-in book-spine shrink-0 rounded-t-md bg-gradient-to-r ${palette.bg} ${palette.text} relative flex flex-col items-center justify-between py-3 px-1 cursor-pointer select-none border-t border-white/25">
-
-                      ${book.status === 'leido' ? `
-                        <!-- Marcapáginas de cinta estilo logo -->
-                        <span class="absolute -top-1 right-2 w-2 h-6 ${palette.ribbon} rounded-b-sm shadow-sm opacity-95" title="Leído"></span>
-                      ` : ''}
-
-                      <!-- Nervios / bandas doradas superiores -->
-                      <div class="w-full border-y ${palette.accent} py-1 flex flex-col items-center gap-0.5 mt-1">
-                        <span class="text-[9px] leading-none opacity-85">${book.status === 'leido' ? '♥' : '✦'}</span>
-                      </div>
-
-                      <!-- Título en vertical -->
-                      <div class="flex-1 flex items-center justify-center overflow-hidden my-1.5 w-full">
-                        <span style="writing-mode: vertical-rl; transform: rotate(180deg);"
-                          class="font-serif-title text-xs sm:text-[13px] font-bold tracking-wide max-h-[145px] overflow-hidden text-ellipsis whitespace-nowrap px-0.5">
-                          ${escapeHtml(book.title)}
-                        </span>
-                      </div>
-
-                      <!-- Bandas doradas inferiores + autor -->
-                      <div class="w-full border-y ${palette.accent} py-1 text-[9px] font-medium opacity-85 truncate text-center">
-                        ${book.author ? escapeHtml(book.author.split(' ').pop()) : '·'}
-                      </div>
-                    </button>
-                  `;
-                }).join('')}
-              </div>
-              <!-- Balda de madera protagonista -->
-              <div class="shelf-plank h-6 w-full relative z-10 border-t border-[#A67449]/40"></div>
-            </div>
-          `).join('')}
+        <div class="flex flex-wrap items-center gap-2 mb-5" aria-label="Filtrar estantería por persona">
+          <span class="text-xs font-semibold text-[#7A7267]">Ver:</span>
+          ${[['all','Todos los libros'],['p1','Solo de '+state.names.p1],['p2','Solo de '+state.names.p2]].map(([value,label])=>`
+            <button onclick="state.filterBy='${value}'; render()" class="px-3.5 py-2 rounded-full text-xs font-semibold border transition ${state.filterBy===value ? 'bg-[#8C4A32] text-white border-[#8C4A32]' : 'bg-white dark:bg-[#221F1C] border-[#E6DFD3] hover:border-[#8C4A32]/50'}">${escapeHtml(label)}</button>`).join('')}
         </div>
-      `;
+
+        <div class="space-y-10 py-2">
+          ${shelves.map(shelfItems => `
+            <div class="relative rounded-3xl overflow-hidden shadow-lg border-x-[6px] border-t-[6px] border-[#784A26] dark:border-[#3E2715] bg-[#633B1D] dark:bg-[#2B1B0E]">
+              <div class="bg-gradient-to-b from-[#EDE3D2] via-[#E5D7C1] to-[#D6C3A5] dark:from-[#211C17] dark:via-[#1B1713] dark:to-[#13100D] px-3 sm:px-6 pt-10 pb-0 flex items-end justify-start gap-2 overflow-hidden min-h-[272px] shadow-inner">
+                ${shelfItems.map(item => item.type === 'lying' ? renderLying(item.books) : renderUpright(item.books[0])).join('')}
+              </div>
+              <div class="shelf-plank h-6 w-full relative z-10 border-t border-[#A67449]/40"></div>
+            </div>`).join('')}
+        </div>`;
     }
 
     function renderShelfInspectModal(book) {
@@ -1639,14 +2036,24 @@
                 </div>
               </div>
 
-              <!-- Carpeta / Saga -->
-              <div>
-                <label class="block text-xs font-semibold mb-1">Carpeta / Saga (opcional)</label>
-                <input name="saga" list="sagas-list" value="${escapeHtml(b.saga)}" placeholder="Ej: Empíreo, Harry Potter... (déjalo vacío si es suelto)"
-                  class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm" />
-                <datalist id="sagas-list">
-                  ${existingSagas.map(s => `<option value="${escapeHtml(s)}">`).join('')}
-                </datalist>
+              <div class="grid grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Precio aprox. (€)</label>
+                  <input name="price" type="number" step="0.01" min="0" value="${b.price || ''}" placeholder="19.95"
+                    class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Páginas aprox.</label>
+                  <input name="pages" type="number" min="1" value="${b.pages || ''}" placeholder="420"
+                    class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">¿Quién lo añade?</label>
+                  <select name="addedBy" class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm">
+                    <option value="p1" ${b.addedBy === 'p1' ? 'selected' : ''}>${escapeHtml(state.names.p1)}</option>
+                    <option value="p2" ${b.addedBy === 'p2' ? 'selected' : ''}>${escapeHtml(state.names.p2)}</option>
+                  </select>
+                </div>
               </div>
 
               <!-- Editorial y Año de publicación -->
@@ -1674,15 +2081,15 @@
               </div>
 
               <div>
-                <label class="block text-xs font-semibold mb-1">URL de la imagen de portada</label>
-                <input name="coverUrl" value="${escapeHtml(b.coverUrl)}" placeholder="Pega aquí el enlace de la imagen (copiar dirección de imagen)"
-                  class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm" />
-              </div>
-
-              <div>
                 <label class="block text-xs font-semibold mb-1">¿De qué va? (Sinopsis / vuestras notas)</label>
                 <textarea name="synopsis" rows="3" placeholder="Escribe un resumen o por qué os llama la atención..."
                   class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm">${escapeHtml(b.synopsis)}</textarea>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold mb-1">URL de la imagen de portada</label>
+                <input name="coverUrl" value="${escapeHtml(b.coverUrl)}" placeholder="Pega aquí el enlace de la imagen (copiar dirección de imagen)"
+                  class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm" />
               </div>
 
               <div>
@@ -1691,24 +2098,14 @@
                   class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm" />
               </div>
 
-              <div class="grid grid-cols-3 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold mb-1">Precio aprox. (€)</label>
-                  <input name="price" type="number" step="0.01" min="0" value="${b.price || ''}" placeholder="19.95"
-                    class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold mb-1">Páginas aprox.</label>
-                  <input name="pages" type="number" min="1" value="${b.pages || ''}" placeholder="420"
-                    class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold mb-1">¿Quién lo añade?</label>
-                  <select name="addedBy" class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm">
-                    <option value="p1" ${b.addedBy === 'p1' ? 'selected' : ''}>${escapeHtml(state.names.p1)}</option>
-                    <option value="p2" ${b.addedBy === 'p2' ? 'selected' : ''}>${escapeHtml(state.names.p2)}</option>
-                  </select>
-                </div>
+              <!-- Carpeta / Saga -->
+              <div>
+                <label class="block text-xs font-semibold mb-1">Carpeta / Saga (opcional)</label>
+                <input name="saga" list="sagas-list" value="${escapeHtml(b.saga)}" placeholder="Ej: Empíreo, Harry Potter... (déjalo vacío si es suelto)"
+                  class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm" />
+                <datalist id="sagas-list">
+                  ${existingSagas.map(s => `<option value="${escapeHtml(s)}">`).join('')}
+                </datalist>
               </div>
 
               <div class="pt-2 flex justify-end gap-2">
@@ -1727,49 +2124,33 @@
     }
 
     function renderReviewModal(book) {
+      const ratingOptions = (selected) => [0,5,4,3,2,1].map(v=>`<option value="${v}" ${Number(selected||0)===v?'selected':''}>${v===0?'Sin puntuar':'⭐'.repeat(v)+` (${v}/5)`}</option>`).join('');
       return `
-        <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div class="bg-[#FAF7F2] dark:bg-[#221F1C] w-full max-w-md rounded-3xl border border-[#E6DFD3] dark:border-[#36312B] p-6 shadow-2xl">
+        <div class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
+          <div class="bg-[#FAF7F2] dark:bg-[#221F1C] w-full max-w-2xl rounded-3xl border p-6 shadow-2xl my-8">
             <div class="flex items-center justify-between mb-2">
-              <h3 class="font-serif-title text-xl font-bold">Reseña y Puntuación</h3>
-              <button onclick="state.reviewModalBook = null; render()" class="p-1 rounded-full hover:bg-[#EFE9DE] dark:hover:bg-[#2E2A25]">
-                <i data-lucide="x" class="w-5 h-5"></i>
-              </button>
+              <h3 class="font-serif-title text-xl font-bold">Vuestras reseñas</h3>
+              <button onclick="state.reviewModalBook = null; render()" class="p-1 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <p class="text-xs text-[#7A7267] dark:text-[#A39B8F] mb-4">
-              ¿Qué os ha parecido <strong>${escapeHtml(book.title)}</strong>?
-            </p>
-
+            <p class="text-xs text-[#7A7267] mb-4">¿Qué os ha parecido <strong>${escapeHtml(book.title)}</strong>? Cada uno puede puntuar, dejarlo sin puntuar o escribir solo su opinión.</p>
             <form onsubmit="handleReviewSubmit(event)" class="space-y-4">
-              <div>
-                <label class="block text-xs font-semibold mb-1">Puntuación (1 a 5 estrellas)</label>
-                <select name="rating" class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm">
-                  <option value="5" ${(book.rating || 5) == 5 ? 'selected' : ''}>⭐⭐⭐⭐⭐ (5/5 - Imprescindible)</option>
-                  <option value="4" ${book.rating == 4 ? 'selected' : ''}>⭐⭐⭐⭐ (4/5 - Muy bueno)</option>
-                  <option value="3" ${book.rating == 3 ? 'selected' : ''}>⭐⭐⭐ (3/5 - Entretenido)</option>
-                  <option value="2" ${book.rating == 2 ? 'selected' : ''}>⭐⭐ (2/5 - Flojo)</option>
-                  <option value="1" ${book.rating == 1 ? 'selected' : ''}>⭐ (1/5 - No nos gustó)</option>
-                </select>
+              <div class="grid sm:grid-cols-2 gap-4">
+                ${[['P1',state.names.p1,book.ratingP1,book.reviewP1,'🩷'],['P2',state.names.p2,book.ratingP2,book.reviewP2,'💚']].map(([suffix,name,rating,review,heart])=>`
+                <div class="rounded-2xl border p-4">
+                  <h4 class="font-semibold text-sm mb-3">${heart} ${escapeHtml(name)}</h4>
+                  <label class="block text-xs font-semibold mb-1">Puntuación</label>
+                  <select name="rating${suffix}" class="w-full px-3 py-2 rounded-xl border bg-white dark:bg-[#171513] text-sm">${ratingOptions(rating)}</select>
+                  <label class="block text-xs font-semibold mt-3 mb-1">Reseña</label>
+                  <textarea name="review${suffix}" rows="4" placeholder="Su opinión, una frase favorita..." class="w-full px-3 py-2 rounded-xl border bg-white dark:bg-[#171513] text-sm">${escapeHtml(review || '')}</textarea>
+                </div>`).join('')}
               </div>
-
-              <div>
-                <label class="block text-xs font-semibold mb-1">Breve reseña / Opinión</label>
-                <textarea name="review" rows="4" placeholder="Escribe qué os ha gustado, frases favoritas o si lo recomendaríais..."
-                  class="w-full px-3 py-2 rounded-xl border border-[#D8CFC0] dark:border-[#36312B] bg-white dark:bg-[#171513] text-sm">${escapeHtml(book.review || '')}</textarea>
-              </div>
-
-              <div class="flex justify-end gap-2 pt-1">
-                <button type="button" onclick="state.reviewModalBook = null; render()" class="px-4 py-2 rounded-xl text-sm">
-                  Cancelar
-                </button>
-                <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium">
-                  Guardar en Leídos
-                </button>
+              <div class="flex justify-end gap-2">
+                <button type="button" onclick="state.reviewModalBook = null; render()" class="px-4 py-2 rounded-xl text-sm">Cancelar</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-[#8C4A32] text-white text-sm font-medium">Guardar en Leídos</button>
               </div>
             </form>
           </div>
-        </div>
-      `;
+        </div>`;
     }
 
     function renderDetailModal(book) {
@@ -1923,6 +2304,8 @@
       `;
     }
 
+    let shelfResizeTimer;
+    window.addEventListener('resize', () => { clearTimeout(shelfResizeTimer); shelfResizeTimer=setTimeout(()=>{ if(state.activeTab==='estanteria') render(); },180); });
     initData();
   </script>
 </body>
